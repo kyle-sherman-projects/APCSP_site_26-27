@@ -1,0 +1,774 @@
+<title>Pair Programming Paint — Reflection Forms</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Dark-first — matches lesson page palette exactly */
+:root {
+  --bg: #0c1424;
+  --panel: #14203a;
+  --panel-2: #1b2c4d;
+  --line: #2a3c5e;
+  --ink: #e9eff8;
+  --ink-soft: #9db0d0;
+  --ink-mute: #6c7fa3;
+  --accent: #36d6e0;
+  --amber: #f2c14e;
+  --radius: 12px;
+  --maxw: 740px;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #edf2f9;
+    --panel: #ffffff;
+    --panel-2: #e3ecf7;
+    --line: #c2d3e8;
+    --ink: #0c1424;
+    --ink-soft: #2e4165;
+    --ink-mute: #6c7fa3;
+    --accent: #0ca0aa;
+    --amber: #a87800;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #edf2f9;
+  --panel: #ffffff;
+  --panel-2: #e3ecf7;
+  --line: #c2d3e8;
+  --ink: #0c1424;
+  --ink-soft: #2e4165;
+  --ink-mute: #6c7fa3;
+  --accent: #0ca0aa;
+  --amber: #a87800;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 56px;
+}
+
+.wrap { max-width: var(--maxw); margin: 0 auto; }
+
+/* Page header */
+.page-header {
+  padding: 28px 0 20px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.eyebrow {
+  font-family: "Space Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 7px;
+}
+.page-header h1 {
+  font-size: 23px;
+  font-weight: 700;
+  margin: 0 0 5px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.page-header .sub {
+  font-family: "Space Mono", monospace;
+  font-size: 12px;
+  color: var(--ink-mute);
+}
+
+/* Tabs */
+.tab-bar {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 24px;
+}
+.tab-btn {
+  font-family: "Space Mono", monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-mute);
+  padding: 10px 18px;
+  margin-bottom: -1px;
+  cursor: pointer;
+  border-radius: 6px 6px 0 0;
+  transition: color 0.15s;
+}
+.tab-btn:hover { color: var(--ink-soft); }
+.tab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  background: rgba(54,214,224,0.05);
+}
+.tab-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* Section headers */
+.section { margin-bottom: 20px; }
+.section-hd {
+  font-family: "Space Mono", monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.section-hd .tag { color: var(--accent); }
+.section-hd::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+/* Card */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+}
+
+/* Fields */
+.field { margin-bottom: 18px; }
+.field:last-child { margin-bottom: 0; }
+
+.field-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 5px;
+}
+.field-hint {
+  display: block;
+  font-family: "Space Mono", monospace;
+  font-size: 11.5px;
+  color: var(--ink-mute);
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+input[type="text"],
+input[type="date"],
+textarea,
+select {
+  width: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-appearance: none;
+  appearance: none;
+  color-scheme: inherit;
+}
+input[type="text"]:focus,
+input[type="date"]:focus,
+textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+textarea { min-height: 96px; resize: vertical; }
+
+/* Rating scale */
+.rating-labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: "Space Mono", monospace;
+  font-size: 10px;
+  color: var(--ink-mute);
+  margin-bottom: 6px;
+}
+.rating-row {
+  display: flex;
+  gap: 8px;
+}
+.r-opt { flex: 1; position: relative; }
+.r-opt input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.r-opt label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 44px;
+  border-radius: 8px;
+  border: 1.5px solid var(--line);
+  font-family: "Space Mono", monospace;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s, color 0.12s;
+}
+.r-opt label:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(54,214,224,0.06);
+}
+.r-opt input[type="radio"]:checked + label {
+  border-color: var(--accent);
+  background: rgba(54,214,224,0.14);
+  color: var(--accent);
+}
+.r-opt input[type="radio"]:focus-visible + label {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Tip callout */
+.tip {
+  border-left: 3px solid var(--amber);
+  background: rgba(242,193,78,0.07);
+  padding: 12px 14px;
+  border-radius: 0 8px 8px 0;
+  margin-bottom: 20px;
+}
+.tip-tag {
+  font-family: "Space Mono", monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--amber);
+  display: block;
+  margin-bottom: 4px;
+}
+.tip p { margin: 0; font-size: 13.5px; color: var(--ink-soft); }
+
+/* AP concept chips */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+.chip {
+  font-family: "Space Mono", monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+  background: rgba(54,214,224,0.08);
+  border: 1px solid rgba(54,214,224,0.22);
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+/* Form footer */
+.form-footer {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.btn-primary {
+  font-family: "Space Mono", monospace;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--bg);
+  background: var(--accent);
+  border: none;
+  border-radius: 9px;
+  padding: 12px 22px;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+.btn-primary:hover { filter: brightness(1.1); }
+.btn-primary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.btn-ghost {
+  font-family: "Space Mono", monospace;
+  font-size: 12px;
+  color: var(--ink-soft);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 11px 18px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.footer-note {
+  font-family: "Space Mono", monospace;
+  font-size: 11px;
+  color: var(--ink-mute);
+  flex: 1;
+  min-width: 160px;
+}
+
+/* Copy output */
+.copy-out {
+  display: none;
+  margin-top: 16px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.copy-out.visible { display: block; }
+.copy-out-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.copy-out-head span {
+  font-family: "Space Mono", monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+.copy-out pre {
+  margin: 0;
+  padding: 14px 16px;
+  font-family: "Space Mono", monospace;
+  font-size: 12px;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+  line-height: 1.7;
+  overflow-x: auto;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--accent);
+  color: var(--bg);
+  font-family: "Space Mono", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 10px 18px;
+  border-radius: 8px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+  z-index: 999;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+@media (max-width: 480px) {
+  .field-row { grid-template-columns: 1fr; }
+  .page-header h1 { font-size: 19px; }
+  .tab-btn { padding: 10px 12px; font-size: 10.5px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="page-header">
+    <div class="eyebrow">CodeHS 2.1 · Practice PT</div>
+    <h1>Pair-Programming Paint! — Reflection Forms</h1>
+    <div class="sub">Peer Feedback &amp; Self-Reflection</div>
+  </header>
+
+  <div class="tab-bar" role="tablist">
+    <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-peer" id="btn-peer">Peer Feedback</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-self" id="btn-self">Self-Reflection</button>
+  </div>
+
+  <!-- ══ PEER FEEDBACK ══ -->
+  <div class="tab-panel active" id="tab-peer" role="tabpanel" aria-labelledby="btn-peer">
+    <div class="tip">
+      <span class="tip-tag">How to use</span>
+      <p>Fill this out about your pair-programming partner — not yourself. Be specific and constructive.</p>
+    </div>
+
+    <form id="form-peer" novalidate>
+
+      <div class="section">
+        <div class="section-hd"><span class="tag">01</span> Session info</div>
+        <div class="card">
+          <div class="field-row">
+            <div class="field">
+              <label class="field-label" for="p-your-name">Your name</label>
+              <input type="text" id="p-your-name" autocomplete="off" placeholder="First Last">
+            </div>
+            <div class="field">
+              <label class="field-label" for="p-partner">Partner's name</label>
+              <input type="text" id="p-partner" autocomplete="off" placeholder="First Last">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label class="field-label" for="p-date">Date</label>
+              <input type="date" id="p-date">
+            </div>
+            <div class="field">
+              <label class="field-label" for="p-period">Period</label>
+              <input type="text" id="p-period" autocomplete="off" placeholder="e.g. 3rd">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-hd"><span class="tag">02</span> Collaboration ratings</div>
+        <div class="card">
+          <div class="chips">
+            <span class="chip">EU 1.2 — Collaborative Development</span>
+            <span class="chip">Pair Programming</span>
+          </div>
+
+          <div class="field">
+            <label class="field-label">Navigator communication</label>
+            <span class="field-hint">How clearly did your partner explain the plan-of-action and catch errors out loud?</span>
+            <div class="rating-labels"><span>Rarely spoke</span><span>Excellent communicator</span></div>
+            <div class="rating-row">
+              <div class="r-opt"><input type="radio" name="r-nav" id="nav1" value="1"><label for="nav1">1</label></div>
+              <div class="r-opt"><input type="radio" name="r-nav" id="nav2" value="2"><label for="nav2">2</label></div>
+              <div class="r-opt"><input type="radio" name="r-nav" id="nav3" value="3"><label for="nav3">3</label></div>
+              <div class="r-opt"><input type="radio" name="r-nav" id="nav4" value="4"><label for="nav4">4</label></div>
+              <div class="r-opt"><input type="radio" name="r-nav" id="nav5" value="5"><label for="nav5">5</label></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label">Driver focus</label>
+            <span class="field-hint">How well did your partner concentrate on typing and executing the current task?</span>
+            <div class="rating-labels"><span>Frequently distracted</span><span>Fully focused</span></div>
+            <div class="rating-row">
+              <div class="r-opt"><input type="radio" name="r-drv" id="drv1" value="1"><label for="drv1">1</label></div>
+              <div class="r-opt"><input type="radio" name="r-drv" id="drv2" value="2"><label for="drv2">2</label></div>
+              <div class="r-opt"><input type="radio" name="r-drv" id="drv3" value="3"><label for="drv3">3</label></div>
+              <div class="r-opt"><input type="radio" name="r-drv" id="drv4" value="4"><label for="drv4">4</label></div>
+              <div class="r-opt"><input type="radio" name="r-drv" id="drv5" value="5"><label for="drv5">5</label></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label">Overall collaboration</label>
+            <span class="field-hint">How well did you work together as a team overall?</span>
+            <div class="rating-labels"><span>Struggled together</span><span>Excellent team</span></div>
+            <div class="rating-row">
+              <div class="r-opt"><input type="radio" name="r-overall" id="ov1" value="1"><label for="ov1">1</label></div>
+              <div class="r-opt"><input type="radio" name="r-overall" id="ov2" value="2"><label for="ov2">2</label></div>
+              <div class="r-opt"><input type="radio" name="r-overall" id="ov3" value="3"><label for="ov3">3</label></div>
+              <div class="r-opt"><input type="radio" name="r-overall" id="ov4" value="4"><label for="ov4">4</label></div>
+              <div class="r-opt"><input type="radio" name="r-overall" id="ov5" value="5"><label for="ov5">5</label></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-hd"><span class="tag">03</span> Written feedback</div>
+        <div class="card">
+          <div class="field">
+            <label class="field-label" for="p-strength">What did your partner do well? (Be specific)</label>
+            <span class="field-hint">Name a moment when they really moved the session forward.</span>
+            <textarea id="p-strength" placeholder="When I got stuck on the for loop, they suggested checking the loop bounds first, which helped me find the off-by-one error…"></textarea>
+          </div>
+          <div class="field">
+            <label class="field-label" for="p-helped-me">One way your partner helped you develop your program</label>
+            <textarea id="p-helped-me" placeholder="They caught a typo in my paint() call — I wrote paint(Color.Red) but it's case-sensitive, so it should be paint(Color.red)…"></textarea>
+          </div>
+          <div class="field">
+            <label class="field-label" for="p-improve">One thing they could improve</label>
+            <span class="field-hint">Constructive and kind — focus on actions, not the person.</span>
+            <textarea id="p-improve" placeholder="They could speak up more as Navigator. Sometimes I wasn't sure what the next step was and had to ask…" style="min-height:76px;"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-footer">
+        <button type="button" class="btn-primary" id="p-copy-btn">Copy Response</button>
+        <button type="reset" class="btn-ghost">Clear form</button>
+        <span class="footer-note">Formats your answers as text — paste into Google Classroom, email, etc.</span>
+      </div>
+
+      <div class="copy-out" id="p-out">
+        <div class="copy-out-head">
+          <span>Formatted response</span>
+          <button type="button" class="btn-ghost" id="p-copy-again" style="padding:5px 12px;font-size:11px;">Copy again</button>
+        </div>
+        <pre id="p-text"></pre>
+      </div>
+    </form>
+  </div>
+
+  <!-- ══ SELF-REFLECTION ══ -->
+  <div class="tab-panel" id="tab-self" role="tabpanel" aria-labelledby="btn-self">
+    <div class="tip">
+      <span class="tip-tag">How to use</span>
+      <p>Reflect on your own experience completing the Practice PT. Connect your answers to AP CSP concepts where you can.</p>
+    </div>
+
+    <form id="form-self" novalidate>
+
+      <div class="section">
+        <div class="section-hd"><span class="tag">01</span> About you</div>
+        <div class="card">
+          <div class="field-row">
+            <div class="field">
+              <label class="field-label" for="s-name">Your name</label>
+              <input type="text" id="s-name" autocomplete="off" placeholder="First Last">
+            </div>
+            <div class="field">
+              <label class="field-label" for="s-period">Period</label>
+              <input type="text" id="s-period" autocomplete="off" placeholder="e.g. 3rd">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-hd"><span class="tag">02</span> Debugging</div>
+        <div class="card">
+          <div class="chips">
+            <span class="chip">EU 4.1 — Algorithms</span>
+            <span class="chip">LO 5.1.2 — Testing &amp; Debugging</span>
+          </div>
+          <div class="field">
+            <label class="field-label" for="s-bug">Describe a bug you encountered. How did you fix it?</label>
+            <span class="field-hint">Be specific: what was the symptom? What was the root cause?</span>
+            <textarea id="s-bug" placeholder="I had a bug where Karel painted the wrong color. After reading the error message, I realized I had written paint(Color.Red) instead of paint(Color.red) — JavaScript is case-sensitive, so I fixed the capitalization…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-hd"><span class="tag">03</span> Algorithm &amp; abstraction</div>
+        <div class="card">
+          <div class="chips">
+            <span class="chip">EU 2.2 — Abstraction</span>
+            <span class="chip">EU 4.1 — Algorithms</span>
+            <span class="chip">EU 5.3 — Abstractions in Programming</span>
+          </div>
+          <div class="field">
+            <label class="field-label" for="s-algo">Identify one algorithm you developed in your program.</label>
+            <span class="field-hint">An algorithm is a precise sequence of steps. Describe what yours does, step by step.</span>
+            <textarea id="s-algo" placeholder="I developed an algorithm to draw one row of five squares. It uses a for loop that runs 5 times — inside the loop, Karel paints the current cell, moves right one space, and repeats…"></textarea>
+          </div>
+          <div class="field">
+            <label class="field-label" for="s-abs">Identify one abstraction (function) you wrote to manage complexity.</label>
+            <span class="field-hint">Name the function and explain what subproblem it solved.</span>
+            <textarea id="s-abs" placeholder="I wrote a function called drawSky() that handles all the painting logic for the top three rows of my image. Instead of repeating those lines in main(), I call drawSky() once, which keeps my code organized…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-hd"><span class="tag">04</span> Collaboration</div>
+        <div class="card">
+          <div class="chips">
+            <span class="chip">EU 1.2 — Collaborative Development</span>
+            <span class="chip">LO 1.2.4 — Reflect on collaboration</span>
+          </div>
+          <div class="field">
+            <label class="field-label" for="s-helped-me">One way your partner helped you develop your program</label>
+            <textarea id="s-helped-me" placeholder="My partner noticed I was using a while loop where a for loop would be clearer, since I knew exactly how many times I needed to repeat the steps…"></textarea>
+          </div>
+          <div class="field">
+            <label class="field-label" for="s-helped-them">One way you helped your partner develop their program</label>
+            <textarea id="s-helped-them" placeholder="I helped my partner plan their image by suggesting they break it into smaller shapes first and write a separate function for each section…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-hd"><span class="tag">05</span> Creative reflection</div>
+        <div class="card">
+          <div class="chips">
+            <span class="chip">EU 1.1 — Creative Development</span>
+            <span class="chip">EU 5.1 — Programs for Expression</span>
+          </div>
+          <div class="field">
+            <label class="field-label" for="s-proud">What are you most proud of in your UltraKarel image?</label>
+            <textarea id="s-proud" placeholder="I'm most proud of how I organized my code. Using separate functions for each section of the image made it easy to tweak colors later without rewriting everything…"></textarea>
+          </div>
+          <div class="field">
+            <label class="field-label" for="s-next">What would you do differently if you could start over?</label>
+            <textarea id="s-next" placeholder="I would spend more time on the pseudocode step. I jumped into coding too quickly and had to reorganize my functions several times when things got complicated…"></textarea>
+          </div>
+          <div class="field">
+            <label class="field-label">How confident do you feel about the skills from this PT?</label>
+            <div class="rating-labels"><span>Still confused</span><span>Very confident</span></div>
+            <div class="rating-row">
+              <div class="r-opt"><input type="radio" name="r-conf" id="c1" value="1"><label for="c1">1</label></div>
+              <div class="r-opt"><input type="radio" name="r-conf" id="c2" value="2"><label for="c2">2</label></div>
+              <div class="r-opt"><input type="radio" name="r-conf" id="c3" value="3"><label for="c3">3</label></div>
+              <div class="r-opt"><input type="radio" name="r-conf" id="c4" value="4"><label for="c4">4</label></div>
+              <div class="r-opt"><input type="radio" name="r-conf" id="c5" value="5"><label for="c5">5</label></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-footer">
+        <button type="button" class="btn-primary" id="s-copy-btn">Copy Response</button>
+        <button type="reset" class="btn-ghost">Clear form</button>
+        <span class="footer-note">Formats your answers as text — paste into Google Classroom, email, etc.</span>
+      </div>
+
+      <div class="copy-out" id="s-out">
+        <div class="copy-out-head">
+          <span>Formatted response</span>
+          <button type="button" class="btn-ghost" id="s-copy-again" style="padding:5px 12px;font-size:11px;">Copy again</button>
+        </div>
+        <pre id="s-text"></pre>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard!</div>
+
+<script>
+// Tabs
+document.querySelectorAll('.tab-btn').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    var target = btn.getAttribute('aria-controls');
+    document.querySelectorAll('.tab-btn').forEach(function(b) {
+      b.classList.remove('active');
+      b.setAttribute('aria-selected', 'false');
+    });
+    document.querySelectorAll('.tab-panel').forEach(function(p) {
+      p.classList.remove('active');
+    });
+    btn.classList.add('active');
+    btn.setAttribute('aria-selected', 'true');
+    document.getElementById(target).classList.add('active');
+  });
+});
+
+function val(id) { return (document.getElementById(id).value || '').trim() || '—'; }
+function radio(name) { var el = document.querySelector('input[name="' + name + '"]:checked'); return el ? el.value + '/5' : '—'; }
+
+function formatPeer() {
+  return [
+    'PEER FEEDBACK — Pair-Programming Paint! (CodeHS 2.1)',
+    '──────────────────────────────────────────────────────',
+    'Submitted by:  ' + val('p-your-name'),
+    'Partner:       ' + val('p-partner'),
+    'Date: ' + val('p-date') + '   Period: ' + val('p-period'),
+    '',
+    'COLLABORATION RATINGS (1–5)',
+    '  Navigator communication : ' + radio('r-nav'),
+    '  Driver focus            : ' + radio('r-drv'),
+    '  Overall collaboration   : ' + radio('r-overall'),
+    '',
+    'WHAT MY PARTNER DID WELL',
+    val('p-strength'),
+    '',
+    'ONE WAY MY PARTNER HELPED MY PROGRAM',
+    val('p-helped-me'),
+    '',
+    'ONE THING TO IMPROVE',
+    val('p-improve'),
+  ].join('\n');
+}
+
+function formatSelf() {
+  return [
+    'SELF-REFLECTION — Pair-Programming Paint! (CodeHS 2.1)',
+    '────────────────────────────────────────────────────────',
+    'Name: ' + val('s-name') + '   Period: ' + val('s-period'),
+    '',
+    'DEBUGGING (EU 4.1)',
+    val('s-bug'),
+    '',
+    'ALGORITHM (EU 4.1)',
+    val('s-algo'),
+    '',
+    'ABSTRACTION (EU 2.2 / EU 5.3)',
+    val('s-abs'),
+    '',
+    'COLLABORATION — My partner helped me (EU 1.2)',
+    val('s-helped-me'),
+    '',
+    'COLLABORATION — I helped my partner (EU 1.2)',
+    val('s-helped-them'),
+    '',
+    'CREATIVE REFLECTION — What I\'m most proud of (EU 1.1)',
+    val('s-proud'),
+    '',
+    'WHAT I\'D DO DIFFERENTLY',
+    val('s-next'),
+    '',
+    'CONFIDENCE RATING: ' + radio('r-conf'),
+  ].join('\n');
+}
+
+function toast() {
+  var t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 2000);
+}
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(function() {});
+  }
+  toast();
+}
+
+function showOut(outId, textId, text) {
+  var out = document.getElementById(outId);
+  document.getElementById(textId).textContent = text;
+  out.classList.add('visible');
+  out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+document.getElementById('p-copy-btn').addEventListener('click', function() {
+  var t = formatPeer();
+  showOut('p-out', 'p-text', t);
+  copyText(t);
+});
+document.getElementById('p-copy-again').addEventListener('click', function() {
+  copyText(document.getElementById('p-text').textContent);
+});
+document.getElementById('s-copy-btn').addEventListener('click', function() {
+  var t = formatSelf();
+  showOut('s-out', 's-text', t);
+  copyText(t);
+});
+document.getElementById('s-copy-again').addEventListener('click', function() {
+  copyText(document.getElementById('s-text').textContent);
+});
+
+document.getElementById('form-peer').addEventListener('reset', function() {
+  document.getElementById('p-out').classList.remove('visible');
+});
+document.getElementById('form-self').addEventListener('reset', function() {
+  document.getElementById('s-out').classList.remove('visible');
+});
+</script>

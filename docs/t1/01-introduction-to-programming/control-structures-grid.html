@@ -1,0 +1,490 @@
+<title>Control Structures</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+
+<style>
+:root {
+  --bg: #EFF1F7;
+  --gs: rgba(50,70,130,.06);
+  --gm: rgba(50,70,130,.10);
+  --gl: rgba(50,70,130,.15);
+  --surface: #FFFFFF;
+  --border-s: rgba(0,0,0,.20);
+  --txt: #0F172A;
+  --txt2: #334155;
+  --muted: #64748B;
+  --code: #101B2D;
+  --fg: #CDD9E5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #06080D;
+    --gs: rgba(100,140,255,.04);
+    --gm: rgba(100,140,255,.07);
+    --gl: rgba(100,140,255,.11);
+    --surface: #0C1220;
+    --border-s: rgba(255,255,255,.15);
+    --txt: #E8EDF6;
+    --txt2: #B0BBCC;
+    --muted: #7A8A9E;
+    --code: #040810;
+    --fg: #CDD9E5;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #06080D;
+  --gs: rgba(100,140,255,.04);
+  --gm: rgba(100,140,255,.07);
+  --gl: rgba(100,140,255,.11);
+  --surface: #0C1220;
+  --border-s: rgba(255,255,255,.15);
+  --txt: #E8EDF6;
+  --txt2: #B0BBCC;
+  --muted: #7A8A9E;
+  --code: #040810;
+  --fg: #CDD9E5;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--gs) 1px, transparent 1px),
+    linear-gradient(90deg, var(--gs) 1px, transparent 1px),
+    linear-gradient(var(--gm) 1px, transparent 1px),
+    linear-gradient(90deg, var(--gm) 1px, transparent 1px),
+    linear-gradient(var(--gl) 1px, transparent 1px),
+    linear-gradient(90deg, var(--gl) 1px, transparent 1px);
+  background-size: 9px 9px, 9px 9px, 27px 27px, 27px 27px, 81px 81px, 81px 81px;
+  color: var(--txt);
+  font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  padding-inline: 24px;
+  padding-block: 36px 52px;
+}
+
+.hdr {
+  max-width: 984px;
+  margin: 0 auto 20px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.eyebrow {
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  font-size: 10px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+h1 {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -.025em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.hdr-r {
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  font-size: 9.5px;
+  color: var(--muted);
+  text-align: right;
+  line-height: 2;
+}
+
+.fg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5px;
+  background: var(--border-s);
+  border: 1.5px solid var(--border-s);
+  border-radius: 10px;
+  overflow: hidden;
+  max-width: 984px;
+  margin: 0 auto;
+}
+
+.cell {
+  background: var(--surface);
+  padding: 17px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+  overflow: hidden;
+}
+.cell::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--a);
+  pointer-events: none;
+}
+.cell::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px solid var(--a);
+  opacity: .06;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+/* registration marks */
+.reg {
+  position: absolute;
+  width: 8px; height: 8px;
+  pointer-events: none;
+  z-index: 1;
+}
+.reg.tl { top: 7px; left: 7px; border-top: 1.5px solid var(--a); border-left: 1.5px solid var(--a); opacity: .4; }
+.reg.tr { top: 7px; right: 36px; border-top: 1.5px solid var(--a); border-right: 1.5px solid var(--a); opacity: .4; }
+.reg.bl { bottom: 7px; left: 7px; border-bottom: 1.5px solid var(--a); border-left: 1.5px solid var(--a); opacity: .4; }
+.reg.br { bottom: 7px; right: 7px; border-bottom: 1.5px solid var(--a); border-right: 1.5px solid var(--a); opacity: .4; }
+
+.badge {
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--a);
+  background: color-mix(in srgb, var(--a) 12%, transparent);
+  padding: 2px 6px;
+  border-radius: 3px;
+  display: inline-block;
+  width: fit-content;
+}
+
+.ctitle {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: var(--txt);
+  line-height: 1.2;
+}
+
+.pseudo {
+  background: var(--code);
+  border-radius: 5px;
+  padding: 10px 12px;
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  font-size: 10.5px;
+  line-height: 1.85;
+  color: var(--fg);
+  flex: 1;
+  overflow-x: auto;
+  border: 1px solid rgba(255,255,255,.04);
+}
+
+.kw  { color: #79C0FF; }
+.str { color: #A5F3B4; }
+.num { color: #FFA657; }
+.vr  { color: #D2A8FF; }
+.fn  { color: #E0A7FF; }
+.op  { color: #FF7B72; }
+.arr { color: #79C0FF; }
+.cmt { color: #768390; font-style: italic; }
+.res { color: #3FB950; font-style: italic; }
+.ind { display: inline-block; width: 14px; }
+
+.pts { display: flex; flex-direction: column; gap: 5px; }
+.pt {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  font-size: 11px;
+  color: var(--txt2);
+  line-height: 1.5;
+}
+.ptb {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--a);
+  opacity: .7;
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+
+/* position indicator */
+.pgrid {
+  position: absolute;
+  top: 8px; right: 8px;
+  z-index: 2;
+}
+.pg0 { fill: var(--a); opacity: .2; }
+.pg1 { fill: var(--a); opacity: 1; }
+
+/* accent per cell */
+.c1 { --a: #3B82F6; }
+.c2 { --a: #6366F1; }
+.c3 { --a: #8B5CF6; }
+.c4 { --a: #A855F7; }
+.c5 { --a: #EC4899; }
+.c6 { --a: #F59E0B; }
+.c7 { --a: #10B981; }
+.c8 { --a: #06B6D4; }
+.c9 { --a: #F43F5E; }
+
+.ftr {
+  max-width: 984px;
+  margin: 12px auto 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  font-size: 9px;
+  color: var(--muted);
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.legend { display: flex; gap: 14px; flex-wrap: wrap; }
+.li { display: flex; align-items: center; gap: 5px; }
+.ld { width: 8px; height: 8px; border-radius: 50%; }
+
+@media (max-width: 600px) {
+  body { padding-inline: 12px; padding-block: 20px 36px; }
+  .fg { grid-template-columns: 1fr; }
+}
+@media (min-width: 601px) and (max-width: 860px) {
+  .fg { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+
+<header class="hdr">
+  <div>
+    <p class="eyebrow">AP CSP · Unit 3</p>
+    <h1>Control Structures</h1>
+  </div>
+  <div class="hdr-r">
+    SEQUENCE · SELECTION · ITERATION<br>
+    College Board Pseudocode
+  </div>
+</header>
+
+<main class="fg">
+
+  <!-- 1 · Sequencing -->
+  <div class="cell c1">
+    <div class="reg tl"></div><div class="reg tr"></div>
+    <div class="reg bl"></div><div class="reg br"></div>
+    <span class="badge">Foundations</span>
+    <div class="ctitle">Sequencing</div>
+    <div class="pseudo"><span class="cmt">// steps run top → bottom</span><br>
+<span class="vr">name</span>  <span class="arr">←</span> <span class="str">"Alice"</span><br>
+<span class="vr">score</span> <span class="arr">←</span> <span class="num">0</span><br>
+<span class="vr">score</span> <span class="arr">←</span> <span class="vr">score</span> <span class="op">+</span> <span class="num">10</span><br>
+<span class="fn">DISPLAY</span>(<span class="vr">score</span>) <span class="res">→ 10</span></div>
+    <div class="pts">
+      <div class="pt"><div class="ptb"></div>Lines execute in written order</div>
+      <div class="pt"><div class="ptb"></div>Each step finishes before the next starts</div>
+      <div class="pt"><div class="ptb"></div>Changing the order changes the result</div>
+    </div>
+  </div>
+
+  <!-- 2 · Variables -->
+  <div class="cell c2">
+    <div class="reg tl"></div><div class="reg tr"></div>
+    <div class="reg bl"></div><div class="reg br"></div>
+    <span class="badge">Foundations</span>
+    <div class="ctitle">Variables &amp; Assignment</div>
+    <div class="pseudo"><span class="cmt">// ← stores a value</span><br>
+<span class="vr">lives</span> <span class="arr">←</span> <span class="num">3</span><br>
+<span class="vr">bonus</span> <span class="arr">←</span> <span class="num">2</span><br>
+<span class="vr">lives</span> <span class="arr">←</span> <span class="vr">lives</span> <span class="op">+</span> <span class="vr">bonus</span><br>
+<span class="fn">DISPLAY</span>(<span class="vr">lives</span>) <span class="res">→ 5</span><br>
+<br>
+<span class="cmt">// types: number, string, boolean</span><br>
+<span class="fn">DISPLAY</span>(<span class="vr">lives</span> <span class="op">&gt;</span> <span class="num">3</span>) <span class="res">→ true</span></div>
+    <div class="pts">
+      <div class="pt"><div class="ptb"></div>← overwrites the previous value</div>
+      <div class="pt"><div class="ptb"></div>Right side evaluates first, then stores</div>
+      <div class="pt"><div class="ptb"></div>Variables hold one value at a time</div>
+    </div>
+  </div>
+
+  <!-- 3 · Boolean Expressions -->
+  <div class="cell c3">
+    <div class="reg tl"></div><div class="reg tr"></div>
+    <div class="reg bl"></div><div class="reg br"></div>
+    <span class="badge">Foundations</span>
+    <div class="ctitle">Boolean Expressions</div>
+    <div class="pseudo"><span class="vr">x</span> <span class="arr">←</span> <span class="num">8</span><br>
+<br>
+<span class="fn">DISPLAY</span>(<span class="vr">x</span> <span class="op">&gt;</span> <span class="num">5</span>)                <span class="res">→ true</span><br>
+<span class="fn">DISPLAY</span>(<span class="vr">x</span><span class="op">&gt;</span><span class="num">5</span> <span class="kw">AND</span> <span class="vr">x</span><span class="op">&lt;</span><span class="num">10</span>)  <span class="res">→ true</span><br>
+<span class="fn">DISPLAY</span>(<span class="vr">x</span><span class="op">&lt;</span><span class="num">0</span> <span class="kw">OR</span> <span class="vr">x</span><span class="op">&gt;</span><span class="num">7</span>)   <span class="res">→ true</span><br>
+<span class="fn">DISPLAY</span>(<span class="kw">NOT</span>(<span class="vr">x</span> <span class="op">=</span> <span class="num">5</span>))     <span class="res">→ true</span></div>
+    <div class="pts">
+      <div class="pt"><div class="ptb"></div>Always evaluates to TRUE or FALSE</div>
+      <div class="pt"><div class="ptb"></div>AND: both sides must be true</div>
+      <div class="pt"><div class="ptb"></div>OR: at least one true; NOT: flips value</div>
+    </div>
+  </div>
+
+  <!-- 4 · IF -->
+  <div class="cell c4">
+    <div class="reg tl"></div><div class="reg tr"></div>
+    <div class="reg bl"></div><div class="reg br"></div>
+    <span class="badge">Selection</span>
+    <div class="ctitle">IF Statement</div>
+    <div class="pseudo"><span class="vr">grade</span> <span class="arr">←</span> <span class="num">92</span><br>
+<br>
+<span class="kw">IF</span> (<span class="vr">grade</span> <span class="op">&gt;</span> <span class="num">90</span>)<br>
+{<br>
+<span class="ind"></span><span class="fn">DISPLAY</span>(<span class="str">"A"</span>)<br>
+} <span class="res">→ A</span></div>
+    <div class="pts">
+      <div class="pt"><div class="ptb"></div>Block runs only when condition is TRUE</div>
+      <div class="pt"><div class="ptb"></div>Skipped entirely when condition is FALSE</div>
+      <div class="pt"><div class="ptb"></div>Condition must be a boolean expression</div>
+    </div>
+  </div>
+
+  <!-- 5 · IF/ELSE -->
+  <div class="cell c5">
+    <div class="reg tl"></div><div class="reg tr"></div>
+    <div class="reg bl"></div><div class="reg br"></div>
+    <span class="badge">Selection</span>
+    <div class="ctitle">IF / ELSE</div>
+    <div class="pseudo"><span class="vr">score</span> <span class="arr">←</span> <span class="num">65</span><br>
+<br>
+<span class="kw">IF</span> (<span class="vr">score</span> <span class="op">≥</span> <span class="num">70</span>)<br>
+{ <span class="fn">DISPLAY</span>(<span class="str">"Pass"</span>) }<br>
+<span class="kw">ELSE</span><br>
+{ <span class="fn">DISPLAY</span>(<span class="str">"Fail"</span>) }<br>
+<span class="res">→ Fail</span></div>
+    <div class="pts">
+      <div class="pt"><div class="ptb"></div>Always executes exactly one branch</div>
+      <div class="pt"><div class="ptb"></div>ELSE handles every case the IF misses</div>
+      <div class="pt"><div class="ptb"></div>Paths are mutually exclusive</div>
+    </div>
+  </div>
+
+  <!-- 6 · Nested IF -->
+  <div class="cell c6">
+    <div class="reg tl"></div><div class="reg tr"></div>
+    <div class="reg bl"></div><div class="reg br"></div>
+    <span class="badge">Selection</span>
+    <div class="ctitle">Nested Conditionals</div>
+    <div class="pseudo"><span class="vr">x</span> <span class="arr">←</span> <span class="num">4</span>  <span class="vr">y</span> <span class="arr">←</span> <span class="op">-</span><span class="num">2</span><br>
+<br>
+<span class="kw">IF</span> (<span class="vr">x</span> <span class="op">&gt;</span> <span class="num">0</span>) {<br>
+<span class="ind"></span><span class="kw">IF</span> (<span class="vr">y</span> <span class="op">&gt;</span> <span class="num">0</span>)<br>
+<span class="ind"></span>{ <span class="fn">DISPLAY</span>(<span class="str">"Q1"</span>) }<br>
+<span class="ind"></span><span class="kw">ELSE</span><br>
+<span class="ind"></span>{ <span class="fn">DISPLAY</span>(<span class="str">"Q4"</span>) }<br>
+} <span class="res">→ Q4</span></div>
+    <div class="pts">
+      <div class="pt"><div class="ptb"></div>IF nested inside another IF block</div>
+      <div class="pt"><div class="ptb"></div>Inner block runs only if outer is TRUE</div>
+      <div class="pt"><div class="ptb"></div>Trace outer condition first, then inner</div>
+    </div>
+  </div>
+
+  <!-- 7 · REPEAT n TIMES -->
+  <div class="cell c7">
+    <div class="reg tl"></div><div class="reg tr"></div>
+    <div class="reg bl"></div><div class="reg br"></div>
+    <span class="badge">Iteration</span>
+    <div class="ctitle">REPEAT n TIMES</div>
+    <div class="pseudo"><span class="vr">total</span> <span class="arr">←</span> <span class="num">0</span><br>
+<br>
+<span class="kw">REPEAT</span> <span class="num">5</span> <span class="kw">TIMES</span><br>
+{<br>
+<span class="ind"></span><span class="vr">total</span> <span class="arr">←</span> <span class="vr">total</span> <span class="op">+</span> <span class="num">2</span><br>
+}<br>
+<span class="fn">DISPLAY</span>(<span class="vr">total</span>) <span class="res">→ 10</span></div>
+    <div class="pts">
+      <div class="pt"><div class="ptb"></div>Body repeats exactly n times</div>
+      <div class="pt"><div class="ptb"></div>Count is fixed before the loop starts</div>
+      <div class="pt"><div class="ptb"></div>No explicit stop condition needed</div>
+    </div>
+  </div>
+
+  <!-- 8 · REPEAT UNTIL -->
+  <div class="cell c8">
+    <div class="reg tl"></div><div class="reg tr"></div>
+    <div class="reg bl"></div><div class="reg br"></div>
+    <span class="badge">Iteration</span>
+    <div class="ctitle">REPEAT UNTIL</div>
+    <div class="pseudo"><span class="vr">n</span> <span class="arr">←</span> <span class="num">1</span><br>
+<br>
+<span class="kw">REPEAT UNTIL</span> (<span class="vr">n</span> <span class="op">&gt;</span> <span class="num">8</span>)<br>
+{<br>
+<span class="ind"></span><span class="fn">DISPLAY</span>(<span class="vr">n</span>)<br>
+<span class="ind"></span><span class="vr">n</span> <span class="arr">←</span> <span class="vr">n</span> <span class="op">×</span> <span class="num">2</span><br>
+}<br>
+<span class="res">// prints: 1  2  4  8</span></div>
+    <div class="pts">
+      <div class="pt"><div class="ptb"></div>Loops until the condition becomes TRUE</div>
+      <div class="pt"><div class="ptb"></div>Variable must change or loop runs forever</div>
+      <div class="pt"><div class="ptb"></div>Use when repeat count is unknown</div>
+    </div>
+  </div>
+
+  <!-- 9 · All Together -->
+  <div class="cell c9">
+    <div class="reg tl"></div><div class="reg tr"></div>
+    <div class="reg bl"></div><div class="reg br"></div>
+    <span class="badge">Combined</span>
+    <div class="ctitle">All Together</div>
+    <div class="pseudo"><span class="cmt">// count evens from 1 to 10</span><br>
+<span class="vr">count</span> <span class="arr">←</span> <span class="num">0</span>  <span class="vr">n</span> <span class="arr">←</span> <span class="num">1</span><br>
+<br>
+<span class="kw">REPEAT UNTIL</span> (<span class="vr">n</span> <span class="op">&gt;</span> <span class="num">10</span>) {<br>
+<span class="ind"></span><span class="kw">IF</span> (<span class="vr">n</span> <span class="kw">MOD</span> <span class="num">2</span> <span class="op">=</span> <span class="num">0</span>)<br>
+<span class="ind"></span>{ <span class="vr">count</span> <span class="arr">←</span> <span class="vr">count</span> <span class="op">+</span> <span class="num">1</span> }<br>
+<span class="ind"></span><span class="vr">n</span> <span class="arr">←</span> <span class="vr">n</span> <span class="op">+</span> <span class="num">1</span><br>
+}<br>
+<span class="fn">DISPLAY</span>(<span class="vr">count</span>) <span class="res">→ 5</span></div>
+    <div class="pts">
+      <div class="pt"><div class="ptb"></div>REPEAT UNTIL iterates through 1–10</div>
+      <div class="pt"><div class="ptb"></div>IF checks each number with MOD</div>
+      <div class="pt"><div class="ptb"></div>Sequence + selection + iteration combined</div>
+    </div>
+  </div>
+
+</main>
+
+<footer class="ftr">
+  <div class="legend">
+    <div class="li"><div class="ld" style="background:#3B82F6"></div>Foundations</div>
+    <div class="li"><div class="ld" style="background:#A855F7"></div>Selection</div>
+    <div class="li"><div class="ld" style="background:#10B981"></div>Iteration</div>
+    <div class="li"><div class="ld" style="background:#F43F5E"></div>Combined</div>
+  </div>
+  <div>AP CSP · College Board Pseudocode</div>
+</footer>
+
+<script>
+document.querySelectorAll('.cell').forEach(function(cell, i) {
+  var r = Math.floor(i / 3), c = i % 3;
+  var ns = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', '22');
+  svg.setAttribute('height', '22');
+  svg.setAttribute('viewBox', '0 0 22 22');
+  svg.classList.add('pgrid');
+  svg.setAttribute('aria-hidden', 'true');
+  for (var pr = 0; pr < 3; pr++) {
+    for (var pc = 0; pc < 3; pc++) {
+      var rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', pc * 7 + 1);
+      rect.setAttribute('y', pr * 7 + 1);
+      rect.setAttribute('width', '5');
+      rect.setAttribute('height', '5');
+      rect.setAttribute('rx', '1.5');
+      rect.classList.add(pr === r && pc === c ? 'pg1' : 'pg0');
+      svg.appendChild(rect);
+    }
+  }
+  cell.appendChild(svg);
+});
+</script>
