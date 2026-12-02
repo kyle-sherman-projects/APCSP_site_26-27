@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Black and White Filter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient classroom explainer; plain words, one idea per line.
+   IDEA: a debugger stepping through code beside the pixels it changes.
+   PICTURE: the live tracer (code, pixel grid, variables) right under the title.
+   COLOUR and TYPE: white paper, dark editor, red/green/blue only for channels; Libre Franklin + JetBrains Mono.
+   LAYOUT: title band with a color-to-gray strip, then five stacked sections, two columns above 860px. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#111215);--ink:light-dark(#1e1f22,#ececee);--mute:light-dark(#5b5e66,#a3a6ad);
+  --soft:light-dark(#f3f4f6,#1b1d21);--hair:light-dark(rgba(30,31,34,.16),rgba(255,255,255,.14));
+  --r:light-dark(#d7263d,#ff6b7d);--g:light-dark(#1b8a3e,#4fd07a);--b:light-dark(#1f5fbf,#6aa1ff);
+  --hi:light-dark(#fff1a8,#4a4113);--ok:light-dark(#1b8a3e,#4fd07a);--no:light-dark(#d7263d,#ff6b7d);
+  --ed:#15171c;--edt:#e4e6eb}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 'Libre Franklin',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;margin:6px 0 12px;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.1;font-weight:800;margin:0 0 8px;text-wrap:balance}
+h3{font-size:19px;margin:0 0 6px}
+p{margin:6px 0;max-width:70ch}
+.crumb{font-size:14px;color:var(--mute);font-weight:600}
+.crumb a{color:inherit;text-underline-offset:3px}.crumb a:hover{color:var(--ink)}
+.lede{font-size:18px;max-width:62ch}
+code,.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.9em}
+p code,li code,dd code,.narr code{background:var(--soft);border:1px solid var(--hair);border-radius:4px;padding:0 4px;overflow-wrap:anywhere}
+.strip{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;margin:22px 0 18px}
+.strip i{aspect-ratio:1;border-radius:2px;display:block}
+.scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.scroll a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;border:1.5px solid var(--hair);border-radius:999px;padding:9px 16px}
+.scroll a:hover{border-color:var(--ink)}
+section+section{border-top:1px solid var(--hair)}
+.intro{margin-bottom:18px}
+
+/* buttons */
+.btn{min-height:44px;padding:0 16px;border-radius:6px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);font:600 15px 'Libre Franklin',sans-serif;cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.ln:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.ctrls .prog{margin-left:auto;color:var(--mute);font-size:14px;white-space:nowrap}
+
+/* code editor */
+.code{background:var(--ed);color:var(--edt);border-radius:8px;padding:12px 0;font:14px/1.75 'JetBrains Mono',ui-monospace,monospace;overflow-x:auto}
+.ln{display:flex;white-space:pre;padding-right:14px;border-left:4px solid transparent;min-height:1.75em}
+.ln .no{width:2.6em;text-align:right;padding-right:1em;color:#6b7080;flex:none;user-select:none}
+.ln.on{background:#2e3956;border-left-color:#ffd166}
+.ln.wait{background:#23272f;border-left-color:#7a8094}
+.ln .tag{font:600 11.5px 'Libre Franklin',sans-serif;color:#1e1f22;background:#c6cad4;border-radius:3px;padding:1px 6px;margin-left:12px;align-self:center}
+.ln.on .tag{background:#ffd166}
+.kw{color:#d9a0ff}.fn{color:#8cb4ff}.bi{color:#ffcb6b}.n{color:#f9a07a}.op{color:#89ddff}.p{color:#a9aec6}.v{color:#f1f3f7}
+.i0{color:#ff8f9c}.i1{color:#80e3a2}.i2{color:#94bcff}
+.ig{display:inline-block}
+.blocks .ig.d1{background:rgba(217,160,255,.16);box-shadow:inset 2px 0 0 #d9a0ff}
+.blocks .ig.d2{background:rgba(140,180,255,.16);box-shadow:inset 2px 0 0 #8cb4ff}
+.blocks .ig.d3{background:rgba(255,203,107,.16);box-shadow:inset 2px 0 0 #ffcb6b}
+.code .hl{background:rgba(255,209,102,.3);outline:1px solid #ffd166;border-radius:2px}
+
+/* tracer */
+.tracer{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start}
+.narr{font-size:17px;min-height:4.4em;padding:12px 16px;background:var(--soft);border-radius:8px;border-left:4px solid var(--ink)}
+.side{display:grid;gap:16px}
+.px{display:grid;grid-template-columns:2.2em repeat(4,minmax(0,1fr));gap:5px;font-family:'JetBrains Mono',monospace}
+.ax{font-size:12.5px;color:var(--mute);text-align:center;align-self:center}
+.cell{aspect-ratio:1.3;border-radius:5px;display:grid;place-items:center;font-size:12px;border:1px solid var(--hair);transition:background-color .35s}
+.cell.cur{outline:3px solid var(--ink);outline-offset:2px}
+.rg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.rg code{margin-right:4px}
+.chip{font:600 13px 'JetBrains Mono',monospace;min-width:30px;text-align:center;border:1.5px solid var(--hair);border-radius:5px;padding:3px 6px}
+.chip.now{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.past{color:var(--mute);text-decoration:line-through}
+.frames{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fr{border:1.5px solid var(--ink);border-radius:8px;padding:8px 12px}
+.fr.off{opacity:.55;border-style:dashed;border-color:var(--mute)}
+.fh{font:700 13.5px 'JetBrains Mono',monospace;margin-bottom:4px}
+.fh small{display:block;font:500 12.5px 'Libre Franklin',sans-serif;color:var(--mute)}
+.vr{display:flex;justify-content:space-between;gap:8px;font:13.5px 'JetBrains Mono',monospace;padding:4px 4px;border-top:1px solid var(--hair);flex-wrap:wrap}
+.vr.chg{background:var(--hi);border-radius:4px}
+.nil{color:var(--mute);font-style:italic;font-family:'Libre Franklin',sans-serif;font-size:13px}
+.c0{color:var(--r);font-style:normal;font-weight:700}.c1{color:var(--g);font-style:normal;font-weight:700}.c2{color:var(--b);font-style:normal;font-weight:700}
+
+/* line by line */
+.explore{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.explore .ln{cursor:pointer}
+.explore .ln:hover{background:#20242d}
+.explore .ln.sel{background:#2e3956;border-left-color:#ffd166}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.panel{border:1.5px solid var(--ink);border-radius:8px;padding:16px 18px;position:sticky;top:16px}
+.panel h3 code{font-size:14px}
+.panel .src{font:14px 'JetBrains Mono',monospace;background:var(--ed);color:var(--edt);padding:8px 12px;border-radius:6px;overflow-x:auto;white-space:pre;margin:6px 0 10px}
+.parts{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.parts li{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:12px;padding:8px 10px;border-radius:6px;background:var(--soft);cursor:default;border:1.5px solid transparent}
+.parts li:hover,.parts li:focus{border-color:var(--ink);outline:none}
+.parts li>code{background:none;border:0;padding:0;font-weight:700;align-self:start}
+.note{font-size:14.5px;color:var(--mute);margin-top:10px}
+
+/* math lab */
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.sl{display:grid;grid-template-columns:5.2em minmax(0,1fr) 4.2em;align-items:center;gap:10px;margin:8px 0}
+.sl label{font-weight:700}
+.sl input[type=range]{width:100%;height:30px}
+.sl input[type=number]{font:16px 'JetBrains Mono',monospace;width:100%;padding:6px;border:1.5px solid var(--hair);border-radius:6px;background:var(--bg);color:var(--ink)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.presets button{min-height:40px;display:flex;align-items:center;gap:8px;font:600 14px 'Libre Franklin',sans-serif;border:1.5px solid var(--hair);background:var(--bg);color:var(--ink);border-radius:999px;padding:0 12px 0 6px;cursor:pointer}
+.presets button i{width:24px;height:24px;border-radius:50%;border:1px solid var(--hair)}
+.sws{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center}
+.sw{aspect-ratio:1.4;border-radius:8px;border:1px solid var(--hair);display:grid;place-items:end start;padding:8px}
+.sw span{font:600 13px 'JetBrains Mono',monospace;background:rgba(0,0,0,.55);color:#fff;border-radius:4px;padding:2px 6px}
+.arrow{font-size:26px;color:var(--mute)}
+.eq{margin-top:14px;font:15px/1.6 'JetBrains Mono',monospace}
+.eq div{padding:6px 10px;border-left:3px solid var(--hair)}
+.eq div:last-child{border-left-color:var(--ink);font-weight:700}
+.eq .lbl{font:13px 'Libre Franklin',sans-serif;color:var(--mute);display:block}
+.side-note{margin-top:14px;padding:10px 14px;border:1.5px dashed var(--hair);border-radius:8px;font-size:15px}
+.side-note b.bad{color:var(--no)}
+
+/* whole picture */
+.pic{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+.cvw{position:relative;border-radius:6px;overflow:hidden;border:1px solid var(--hair);cursor:crosshair}
+.cvw canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.scan{position:absolute;outline:2px solid #ffd166;box-shadow:0 0 0 2px rgba(0,0,0,.4);pointer-events:none;display:none}
+.stats{display:grid;gap:6px;font-size:15px}
+.stats .vr{font-size:14px}
+.readout{margin-top:12px;padding:10px 12px;background:var(--soft);border-radius:8px;font-size:14.5px;min-height:4.6em}
+.readout .dot{display:inline-block;width:16px;height:16px;border-radius:3px;vertical-align:-3px;border:1px solid var(--hair);margin:0 3px}
+select{min-height:44px;font:16px 'Libre Franklin',sans-serif;padding:0 10px;border-radius:6px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink)}
+.opt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.opt label{font-weight:600;font-size:15px}
+
+/* quiz */
+.qz{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;counter-reset:q}
+.qz>li{border:1.5px solid var(--hair);border-radius:8px;padding:14px 16px;counter-increment:q}
+.qz>li::before{content:"Question " counter(q);font-size:13px;font-weight:700;color:var(--mute)}
+.qz p{margin:4px 0 10px}
+.qz .in{display:flex;gap:8px;flex-wrap:wrap}
+.qz input[type=text]{font:16px 'JetBrains Mono',monospace;width:7em;min-height:44px;padding:0 10px;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink)}
+.qz .mc{display:grid;gap:6px;margin-bottom:8px}
+.qz .mc label{display:flex;gap:10px;align-items:center;min-height:40px;padding:4px 10px;border:1.5px solid var(--hair);border-radius:6px;cursor:pointer;font-size:15px}
+.qz .mc input{width:18px;height:18px;flex:none}
+.fb{margin-top:8px;font-size:15px}
+.fb.ok b{color:var(--ok)}.fb.no b{color:var(--no)}
+.score{font-weight:700;margin:0 0 12px}
+
+/* footer */
+.foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:28px}
+.ap{border:2px dashed var(--r);border-radius:8px;padding:14px 16px}
+.ap pre{font:14px 'JetBrains Mono',monospace;background:var(--soft);padding:8px 12px;border-radius:6px;overflow-x:auto}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px;margin:0}
+dt{font-weight:700}dd{margin:0 0 4px;font-size:15px;color:var(--mute)}
+
+@media(max-width:860px){.tracer,.explore,.lab,.pic,.foot{grid-template-columns:minmax(0,1fr)}.panel{position:static}.qz{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.frames,dl{grid-template-columns:minmax(0,1fr)}.cell{font-size:10px}.ctrls .prog{margin-left:0;width:100%}.strip{grid-template-columns:repeat(12,minmax(0,1fr))}.strip i:nth-child(n+13):nth-child(-n+24),.strip i:nth-child(n+37){display:none}.parts li{grid-template-columns:minmax(0,1fr);gap:2px}}
+@media(prefers-reduced-motion:reduce){.cell{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <p class="crumb"><a href="../07-37-image-manipulation.html">← Back to 3.7 Image Manipulation</a></p>
+    <h1>Black and white, one pixel at a time</h1>
+    <p class="lede">Step through the filter, watch every variable change, take each line apart, then check yourself.</p>
+    <div class="strip" id="strip" aria-hidden="true"></div>
+    <nav class="scroll" aria-label="Sections">
+      <a href="#run">Watch it run</a><a href="#lines">Line by line</a><a href="#math">The math</a><a href="#whole">The whole picture</a><a href="#check">Check yourself</a>
+    </nav>
+  </div>
+</header>
+
+<section id="run" class="band"><div class="wrap">
+  <div class="intro">
+    <h2>Watch it run</h2>
+    <p>This tiny image is 4 pixels wide and 3 tall. Press <b>Step</b> to run one line at a time. The yellow line is the one running now. A gray line is paused, waiting for a function to give back an answer.</p>
+  </div>
+  <div class="ctrls">
+    <button class="btn" id="back" aria-label="Back one step">◀ Back</button>
+    <button class="btn pri" id="step">Step ▶</button>
+    <button class="btn" id="nextpx">Skip to next pixel</button>
+    <button class="btn" id="play">Play</button>
+    <button class="btn" id="reset">Reset</button>
+    <span class="prog" id="prog"></span>
+  </div>
+  <div class="narr" id="narr" aria-live="polite"></div>
+  <div class="tracer" style="margin-top:16px">
+    <div class="code" id="tcode"></div>
+    <div class="side">
+      <div class="px" id="grid"></div>
+      <div class="rg" id="rx"></div>
+      <div class="rg" id="ry"></div>
+      <div class="frames" id="frames"></div>
+    </div>
+  </div>
+  <p class="note">Coordinates: <code>x</code> is the column, counting from the left. <code>y</code> is the row, counting <b>down</b> from the top. That's the opposite of a math-class graph, where y counts up.</p>
+</div></section>
+
+<section id="lines" class="band"><div class="wrap">
+  <div class="intro">
+    <h2>Line by line</h2>
+    <p>Click any line of code to see what it does and what each piece of syntax means. Point at a piece in the list to highlight it in the code.</p>
+  </div>
+  <div class="bar">
+    <button class="btn" id="blocks" aria-pressed="false">Show indented blocks</button>
+    <button class="btn" id="copy">Copy code</button>
+  </div>
+  <div class="explore">
+    <div class="code" id="xcode" role="listbox" aria-label="Code lines"></div>
+    <div class="panel" id="panel" aria-live="polite"></div>
+  </div>
+  <p class="note" id="blocknote" hidden>Python uses <b>indentation</b> instead of curly braces to group lines. Purple: inside a function. Blue: inside the <code>x</code> loop. Yellow: inside the <code>y</code> loop, which runs once for every pixel.</p>
+</div></section>
+
+<section id="math" class="band"><div class="wrap">
+  <div class="intro">
+    <h2>The math on line 2</h2>
+    <p>Move the sliders to build any pixel and watch <code>black_and_white</code> work it out.</p>
+  </div>
+  <div class="lab">
+    <div>
+      <div class="sl"><label for="sr" style="color:var(--r)">pixel[0]</label><input type="range" id="sr" min="0" max="255" value="255" style="accent-color:#d7263d"><input type="number" id="nr" min="0" max="255" value="255" aria-label="Red value"></div>
+      <div class="sl"><label for="sg" style="color:var(--g)">pixel[1]</label><input type="range" id="sg" min="0" max="255" value="128" style="accent-color:#1b8a3e"><input type="number" id="ng" min="0" max="255" value="128" aria-label="Green value"></div>
+      <div class="sl"><label for="sb" style="color:var(--b)">pixel[2]</label><input type="range" id="sb" min="0" max="255" value="0" style="accent-color:#1f5fbf"><input type="number" id="nb" min="0" max="255" value="0" aria-label="Blue value"></div>
+      <div class="presets" id="presets"></div>
+      <div class="side-note">Pure red, pure green and pure blue all turn into the <b>same</b> gray, 85, even though green looks much brighter to our eyes. Averaging is the simplest black-and-white filter, not the only one.</div>
+    </div>
+    <div>
+      <div class="sws">
+        <div class="sw" id="swa"><span id="swal"></span></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="sw" id="swb"><span id="swbl"></span></div>
+      </div>
+      <div class="eq" id="eq"></div>
+      <div class="side-note" id="paren"></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="whole" class="band"><div class="wrap">
+  <div class="intro">
+    <h2>The whole picture</h2>
+    <p>A real image has thousands of pixels, but the code doesn't change. This one is 160 × 100 = 16,000 pixels, so the loop body runs 16,000 times. Move your pointer over the image to see any pixel's numbers.</p>
+  </div>
+  <div class="pic">
+    <div>
+      <div class="cvw" id="cvw"><canvas id="cv" width="160" height="100" aria-label="Sunset scene that the filter turns gray"></canvas><div class="scan" id="scan"></div></div>
+    </div>
+    <div>
+      <div class="ctrls" style="margin-top:0">
+        <button class="btn pri" id="go">Run change_picture()</button>
+        <button class="btn" id="undo">Reset image</button>
+      </div>
+      <div class="opt"><label for="order">Loop order</label>
+        <select id="order"><option value="xy">x outside, y inside (the real code)</option><option value="yx">y outside, x inside (swapped)</option></select></div>
+      <div class="opt"><label for="speed">Speed</label>
+        <select id="speed"><option value="20">Slow</option><option value="100" selected>One column per frame</option><option value="500">Fast</option><option value="16000">All at once</option></select></div>
+      <div class="stats" id="stats"></div>
+      <div class="readout" id="readout">Point at the image to read a pixel.</div>
+      <p class="note">Try the swapped order. The picture fills in row by row instead of column by column, but the final result is identical. Each pixel only depends on itself.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="check" class="band"><div class="wrap">
+  <div class="intro">
+    <h2>Check yourself</h2>
+    <p class="score" id="score"></p>
+  </div>
+  <ol class="qz" id="qz"></ol>
+</div></section>
+
+<footer class="band" style="border-top:1px solid var(--hair)"><div class="wrap foot">
+  <div class="ap">
+    <h3>AP exam heads-up</h3>
+    <p>On the AP reference sheet, lists start at index <b>1</b>, not 0.</p>
+    <pre>pixel ← [200, 100, 50]
+DISPLAY(pixel[1])</pre>
+    <p>The AP exam shows <b>200</b> (red). In Python, <code>pixel[1]</code> is <b>100</b> (green).</p>
+  </div>
+  <div>
+    <h3>Words to know</h3>
+    <dl>
+      <dt>Function</dt><dd>A named block of code that runs when called. Made with <code>def</code>.</dd>
+      <dt>Parameter / argument</dt><dd>The parameter is the variable in the <code>def</code> line. The argument is the value you pass in when you call it.</dd>
+      <dt>Return value</dt><dd>The answer a function sends back to the line that called it.</dd>
+      <dt>List and index</dt><dd>A list holds values in order. The index is a value's position, starting at 0 in Python.</dd>
+      <dt>Nested loop</dt><dd>A loop inside a loop. The inner one runs all the way through for each step of the outer one.</dd>
+      <dt>Floor division <code>//</code></dt><dd>Divide, then drop the decimal part.</dd>
+      <dt>Method</dt><dd>A function that belongs to an object, called with a dot: <code>image.get_width()</code>.</dd>
+      <dt>Local variable</dt><dd>A variable made inside a function. It exists only while that function runs.</dd>
+    </dl>
+  </div>
+</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L=v=>'['+v.join(', ')+']';
+const lum=([r,g,b])=>0.299*r+0.587*g+0.114*b;
+const rgb=p=>`rgb(${p[0]},${p[1]},${p[2]})`;
+const lst=p=>`[<i class="c0">${p[0]}</i>, <i class="c1">${p[1]}</i>, <i class="c2">${p[2]}</i>]`;
+
+/* ---------- header strip ---------- */
+{
+  const hsl=(h,s,l)=>{const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return[f(0),f(8),f(4)]};
+  const top=[],bot=[];
+  for(let i=0;i<24;i++){const p=hsl(i*15,.85,.55),n=Math.floor((p[0]+p[1]+p[2])/3);top.push(`<i style="background:${rgb(p)}"></i>`);bot.push(`<i style="background:${rgb([n,n,n])}"></i>`)}
+  $('#strip').innerHTML=top.join('')+bot.join('');
+}
+
+/* ---------- code as tokens: [text, class, key] ---------- */
+const T=(t,c,k)=>[t,c,k],S=' ';
+const setLine=name=>['            ',T('image','v','method'),T('.','p','method'),T(name,'fn','method'),T('(','p','args'),T('x','v','args'),T(', ','p','args'),T('y','v','args'),T(', ','p','args'),T('new_color','v','val'),T(')','p','args')];
+const LINES=[
+ [T('def','kw','def'),S,T('black_and_white','fn','name'),T('(','p','paren'),T('pixel','v','param'),T(')','p','paren'),T(':','p','colon')],
+ ['    ',T('new_color','v','assign'),S,T('=','op','assign'),S,T('(','p','paren'),T('pixel','v','idx'),T('[0]','i0','idx'),S,T('+','op','plus'),S,T('pixel','v','idx'),T('[1]','i1','idx'),S,T('+','op','plus'),S,T('pixel','v','idx'),T('[2]','i2','idx'),T(')','p','paren'),S,T('//','op','floor'),S,T('3','n','floor')],
+ ['    ',T('return','kw','ret'),S,T('new_color','v','retv')],
+ [],
+ [T('def','kw','def'),S,T('change_picture','fn','name'),T('()','p','empty'),T(':','p','colon')],
+ ['    ',T('for','kw','for'),S,T('x','v','for'),S,T('in','kw','for'),S,T('range','bi','range'),T('(','p','range'),T('image','v','dot'),T('.','p','dot'),T('get_width','fn','dot'),T('()','p','dot'),T(')','p','range'),T(':','p','colon')],
+ ['        ',T('for','kw','for'),S,T('y','v','for'),S,T('in','kw','for'),S,T('range','bi','range'),T('(','p','range'),T('image','v','dot'),T('.','p','dot'),T('get_height','fn','dot'),T('()','p','dot'),T(')','p','range'),T(':','p','colon')],
+ ['            ',T('pixel','v','assign'),S,T('=','op','assign'),S,T('image','v','method'),T('.','p','method'),T('get_pixel','fn','method'),T('(','p','args'),T('x','v','args'),T(',','p','args'),T('y','v','args'),T(')','p','args')],
+ ['            ',T('new_color','v','local'),S,T('=','op','assign'),S,T('black_and_white','fn','call'),T('(','p','call'),T('pixel','v','arg'),T(')','p','call')],
+ setLine('set_red'),setLine('set_green'),setLine('set_blue')
+];
+const plain=LINES.map(l=>l.map(t=>typeof t==='string'?t:t[0]).join('')).join('\n');
+function toks(line,keys){
+  return line.map((t,i)=>{
+    if(typeof t==='string'){
+      if(i===0&&/^ +$/.test(t)){let o='';for(let d=1;d<=t.length/4;d++)o+=`<span class="ig d${d}"${keys?' data-k="ind"':''}>    </span>`;return o}
+      return esc(t);
+    }
+    return `<span class="${t[1]}"${keys?` data-k="${t[2]}"`:''}>${esc(t[0])}</span>`;
+  }).join('')||' ';
+}
+
+/* ---------- tracer ---------- */
+const G0=[[[255,0,0],[255,128,0],[255,220,0],[40,180,60]],[[30,90,220],[140,60,200],[255,255,255],[0,0,0]],[[200,100,50],[90,30,60],[0,200,200],[255,150,180]]];
+const W=4,H=3;
+const steps=(()=>{
+  const g=G0.map(r=>r.map(p=>p.slice())),out=[];
+  const add=(line,msg,o)=>out.push(Object.assign({line,msg,g:g.map(r=>r.map(p=>p.slice())),cp:{},bw:null,wait:0},o||{}));
+  add(5,'Somewhere else in the program, a line calls <code>change_picture()</code>, so Python starts running its body. The two <code>def</code> lines only <i>defined</i> the functions. They didn’t run anything.');
+  for(let x=0;x<W;x++){
+    add(6,(x?`Column ${x-1} is finished, so the outer loop moves on. `:'<code>image.get_width()</code> is 4, so <code>range(4)</code> gives 0, 1, 2, 3. ')+`<code>x</code> is now <b>${x}</b>.`,{cp:{x},rx:x});
+    for(let y=0;y<H;y++){
+      const c={rx:x,ry:y,cur:[x,y]},cp={x,y};
+      add(7,y?`Next row down: <code>y</code> is now <b>${y}</b>.`:`The inner loop starts over for column ${x}. <code>range(3)</code> gives 0, 1, 2, so <code>y</code> is <b>0</b>.`,{...c,cp:{...cp}});
+      const px=g[y][x].slice();cp.pixel=px;
+      add(8,`<code>image.get_pixel(${x}, ${y})</code> returns the list <code>${L(px)}</code>, which is stored in <code>pixel</code>.`,{...c,cp:{...cp}});
+      add(1,`Line 9 calls <code>black_and_white(pixel)</code>. Python pauses line 9 and jumps up to line 1. The parameter <code>pixel</code> receives <code>${L(px)}</code>.`,{...c,cp:{...cp},bw:{pixel:px},wait:9});
+      const s=px[0]+px[1]+px[2],nc=Math.floor(s/3);
+      add(2,`<code>(${px[0]} + ${px[1]} + ${px[2]}) // 3</code> → <code>${s} // 3</code> → <b>${nc}</b>.`+(s%3?` The decimal part of ${(s/3).toFixed(2)} is dropped.`:''),{...c,cp:{...cp},bw:{pixel:px,new_color:nc},wait:9});
+      add(3,`<code>return new_color</code> sends <b>${nc}</b> back to line 9. The function is finished, and its variables are gone.`,{...c,cp:{...cp},bw:{pixel:px,new_color:nc},wait:9});
+      cp.new_color=nc;
+      add(9,`Back on line 9. The returned value is stored, so this <code>new_color</code> is <b>${nc}</b>.`,{...c,cp:{...cp}});
+      const same=px[0]===px[1]&&px[1]===px[2];
+      g[y][x][0]=nc;add(10,`Red is set to ${nc}. Pixel (${x}, ${y}) is now <code>${L(g[y][x])}</code>.`+(same?' It was already gray, so nothing visibly changes.':' Not gray yet.'),{...c,cp:{...cp}});
+      g[y][x][1]=nc;add(11,`Green is set to ${nc}. Pixel (${x}, ${y}) is now <code>${L(g[y][x])}</code>.`,{...c,cp:{...cp}});
+      g[y][x][2]=nc;add(12,`Blue is set to ${nc}. Red, green and blue are all ${nc}, so the pixel is gray.`+(y===H-1?' That was the last row in this column.':''),{...c,cp:{...cp}});
+    }
+  }
+  add(6,'Column 3 was the last value in <code>range(4)</code>, so the outer loop ends, and so does <code>change_picture()</code>. Every pixel has equal red, green and blue. The picture is black and white.',{done:true});
+  return out;
+})();
+
+let si=0,timer=null;
+const tcode=$('#tcode');
+tcode.innerHTML=LINES.map((l,i)=>`<div class="ln" data-n="${i+1}"><span class="no">${i+1}</span><span>${toks(l,false)}</span></div>`).join('');
+const tl=[...tcode.children];
+const val=v=>v===undefined?'<span class="nil">not set yet</span>':Array.isArray(v)?lst(v):`<b>${v}</b>`;
+function drawStep(){
+  const st=steps[si],pv=steps[si-1]||{cp:{},bw:null};
+  tl.forEach((el,i)=>{
+    const n=i+1;el.classList.toggle('on',n===st.line);el.classList.toggle('wait',n===st.wait);
+    const old=el.querySelector('.tag');if(old)old.remove();
+    if(n===st.wait)el.insertAdjacentHTML('beforeend','<span class="tag">waiting for the return value</span>');
+  });
+  $('#narr').innerHTML=st.msg;
+  let h='<span></span>';for(let x=0;x<W;x++)h+=`<span class="ax">x=${x}</span>`;
+  for(let y=0;y<H;y++){h+=`<span class="ax">y=${y}</span>`;for(let x=0;x<W;x++){const p=st.g[y][x],cur=st.cur&&st.cur[0]===x&&st.cur[1]===y;h+=`<div class="cell${cur?' cur':''}" style="background:${rgb(p)};color:${lum(p)>140?'#111':'#fff'}" title="(${x}, ${y})">${p.join(',')}</div>`}}
+  $('#grid').innerHTML=h;
+  const chips=(n,cur,done)=>Array.from({length:n},(_,i)=>`<span class="chip${i===cur&&!done?' now':cur!==undefined&&i<cur||done?' past':''}">${i}</span>`).join('');
+  $('#rx').innerHTML=`<code>range(image.get_width())</code>${chips(W,st.rx,st.done)}`;
+  $('#ry').innerHTML=`<code>range(image.get_height())</code>${chips(H,st.ry,st.done)}`;
+  const row=(name,v,ov)=>`<div class="vr${JSON.stringify(v)!==JSON.stringify(ov)&&v!==undefined?' chg':''}"><span>${name}</span><span>${val(v)}</span></div>`;
+  const c=st.cp,pc=pv.cp||{},b=st.bw,pb=pv.bw||{};
+  $('#frames').innerHTML=
+    `<div class="fr${st.wait?' off':''}"><div class="fh">change_picture()<small>${st.wait?'paused on line 9':'running'}</small></div>${row('x',c.x,pc.x)}${row('y',c.y,pc.y)}${row('pixel',c.pixel,pc.pixel)}${row('new_color',c.new_color,pc.new_color)}</div>`+
+    `<div class="fr${b?'':' off'}"><div class="fh">black_and_white(pixel)<small>${b?'running':'not running'}</small></div>${b?row('pixel',b.pixel,pb.pixel)+row('new_color',b.new_color,pb.new_color):'<p class="nil">Its variables only exist while it runs. They are separate from the ones in change_picture().</p>'}</div>`;
+  const px=steps.slice(0,si+1).filter(s=>s.line===12).length;
+  $('#prog').textContent=`Step ${si+1} of ${steps.length} · ${px} of ${W*H} pixels done`;
+  $('#back').disabled=si===0;$('#step').disabled=$('#nextpx').disabled=si===steps.length-1;
+  if(si===steps.length-1)stop();
+}
+const go=i=>{si=Math.max(0,Math.min(steps.length-1,i));drawStep()};
+function stop(){clearInterval(timer);timer=null;$('#play').textContent='Play'}
+$('#step').onclick=()=>go(si+1);
+$('#back').onclick=()=>{stop();go(si-1)};
+$('#nextpx').onclick=()=>{let j=si+1;while(j<steps.length-1&&steps[j].line!==8)j++;go(j)};
+$('#reset').onclick=()=>{stop();go(0)};
+$('#play').onclick=()=>{if(timer)return stop();if(si===steps.length-1)go(0);$('#play').textContent='Pause';timer=setInterval(()=>go(si+1),700)};
+document.addEventListener('keydown',e=>{
+  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  const r=$('#run').getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
+  if(e.key==='ArrowRight'){e.preventDefault();go(si+1)}else if(e.key==='ArrowLeft'){e.preventDefault();stop();go(si-1)}
+});
+drawStep();
+
+/* ---------- line by line ---------- */
+const setInfo=(ch,word)=>({t:`Set ${word} to the gray value`,d:`Writes <code>new_color</code> into this pixel’s ${word} value.`+(ch==='red'?' Lines 11 and 12 do the same for green and blue.':'')+' When red, green and blue are all equal, the pixel is a shade of gray: 0 is black, 255 is white, and everything between is gray.',c:[
+  ['method',`image.set_${ch}`,`A <b>method</b> that changes one color value of one pixel. The dot means “do this to <code>image</code>.”`],
+  ['args','(x, y, …)','Three <b>arguments</b>, separated by commas. The first two pick the pixel: the same column and row we read on line 8.'],
+  ['val','new_color','The third argument is the value to write. Lines 10, 11 and 12 all write the same number, which is what makes the pixel gray.']]});
+const INFO={
+ 1:{t:'Define a function that takes one pixel',d:'This line <b>creates</b> a function named <code>black_and_white</code>. Nothing runs yet. Python saves the indented lines underneath so they can run later, every time the function is called.',c:[
+  ['def','def','Short for <i>define</i>. Starts a new function.'],
+  ['name','black_and_white','The function’s name. Names can’t contain spaces, so Python programmers join words with underscores.'],
+  ['param','pixel','A <b>parameter</b>: a variable that gets filled in with whatever value is passed in when the function is called.'],
+  ['paren','( )','Parentheses hold the parameter list.'],
+  ['colon',':','The colon means “a block starts here.” Every indented line below belongs to this function.']]},
+ 2:{t:'Average the red, green and blue values',d:'Adds the three color values and divides by 3. The answer is one number from 0 to 255 that says how bright the pixel is.',c:[
+  ['assign','=','<b>Assignment</b>, not “equals.” Work out the right side first, then store the result in the variable on the left.'],
+  ['idx','pixel[0]','<b>Indexing</b>: square brackets pick one value out of a list by its position. Index 0 is red, 1 is green, 2 is blue, because Python counts from 0.'],
+  ['paren','( )','These force the adding to happen first. Without them Python would divide only <code>pixel[2]</code> by 3, because division comes before addition.'],
+  ['plus','+','Adds two numbers.'],
+  ['floor','// 3','<b>Floor division</b>: divide, then drop everything after the decimal point. <code>350 // 3</code> is <code>116</code>, not 116.67. Color values have to be whole numbers.'],
+  ['ind','4 spaces','The indent puts this line inside <code>black_and_white</code>.']]},
+ 3:{t:'Send the answer back',d:'<code>return</code> ends the function and hands the value of <code>new_color</code> back to the line that called it (line 9).',c:[
+  ['ret','return','Stops the function and sends a value back. Without a <code>return</code>, the caller would get <code>None</code>, meaning “nothing.”'],
+  ['retv','new_color','The value being sent back: one number, the gray level.']]},
+ 5:{t:'Define the function that changes the whole picture',d:'Another definition. It works on <code>image</code>, a variable created elsewhere in the program when the picture was loaded. Like line 1, nothing happens until another line calls <code>change_picture()</code>.',c:[
+  ['def','def','Define a function.'],
+  ['name','change_picture','The function’s name.'],
+  ['empty','()','Empty parentheses: this function has no parameters. You still need them, both here and when you call it.'],
+  ['colon',':','A block starts. Everything indented below is the function body.']]},
+ 6:{t:'Visit every column, left to right',d:'The <b>outer loop</b>. <code>x</code> takes each column number in turn. For a 4-pixel-wide image that’s 0, 1, 2, 3.',c:[
+  ['for','for x in','A <b>for loop</b>. The loop variable <code>x</code> is set to each value from the range, one at a time, and the indented block runs once for each.'],
+  ['range','range( )','<code>range(n)</code> gives the numbers from 0 up to <b>but not including</b> n. <code>range(4)</code> is 0, 1, 2, 3: exactly the 4 column numbers.'],
+  ['dot','image.get_width()','A <b>method call</b>. The dot means “ask <code>image</code> for something.” This one gives back the image’s width in pixels.'],
+  ['colon',':','Starts the loop body. Everything indented under this line repeats.']]},
+ 7:{t:'Inside each column, visit every row, top to bottom',d:'A <b>nested loop</b>: a loop inside a loop. Every time <code>x</code> changes, <code>y</code> runs through every row again. A 4 × 3 image runs the body 4 × 3 = 12 times, once per pixel. Row 0 is at the <b>top</b>.',c:[
+  ['for','for y in','The inner loop variable. <code>y</code> is the row number.'],
+  ['range','range( )','For a 3-pixel-tall image, <code>range(3)</code> gives 0, 1, 2.'],
+  ['dot','image.get_height()','Asks the image for its height in pixels.'],
+  ['ind','8 spaces','Two levels of indent: inside the function <i>and</i> inside the <code>x</code> loop.']]},
+ 8:{t:'Read one pixel’s color',d:'Gets the color of the pixel at column <code>x</code>, row <code>y</code> and stores it in <code>pixel</code>. The color comes back as a list: <code>[red, green, blue]</code>.',c:[
+  ['method','image.get_pixel','A method of the image that gives back the color list for one pixel.'],
+  ['args','(x, y)','Two <b>arguments</b>, separated by a comma. Order matters: column first, then row.'],
+  ['assign','=','Stores the returned list in the variable <code>pixel</code>.']]},
+ 9:{t:'Call the helper function',d:'Runs <code>black_and_white</code> on this pixel. Python jumps up to line 1, runs lines 2 and 3, then comes back here with the returned number and stores it in <code>new_color</code>.',c:[
+  ['call','black_and_white( )','A <b>function call</b>: the name followed by parentheses runs the function.'],
+  ['arg','pixel','The <b>argument</b>: the value handed to the function. It fills in the parameter on line 1. The names happen to match here, but they don’t have to.'],
+  ['assign','=','Stores the <b>return value</b> (the number line 3 sends back).'],
+  ['local','new_color','A different variable from the <code>new_color</code> inside <code>black_and_white</code>. Variables made inside a function belong only to that function. They are <b>local</b>.']]},
+ 10:setInfo('red','red'),11:setInfo('green','green'),12:setInfo('blue','blue')
+};
+const xcode=$('#xcode');
+xcode.innerHTML=LINES.map((l,i)=>INFO[i+1]?`<div class="ln" role="option" tabindex="0" data-n="${i+1}" aria-selected="false"><span class="no">${i+1}</span><span>${toks(l,true)}</span></div>`:`<div class="ln"><span class="no">${i+1}</span><span> </span></div>`).join('');
+let sel=1;
+function pick(n){
+  sel=n;const info=INFO[n];
+  xcode.querySelectorAll('.ln[data-n]').forEach(el=>{const on=+el.dataset.n===n;el.classList.toggle('sel',on);el.setAttribute('aria-selected',on)});
+  $('#panel').innerHTML=`<h3>Line ${n}: ${info.t}</h3><div class="src">${toks(LINES[n-1],false)}</div><p>${info.d}</p><ul class="parts">${info.c.map(([k,term,txt])=>`<li tabindex="0" data-k="${k}"><code>${esc(term)}</code><span>${txt}</span></li>`).join('')}</ul>`;
+}
+const hl=k=>{xcode.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));if(k)xcode.querySelectorAll(`.ln[data-n="${sel}"] [data-k="${k}"]`).forEach(e=>e.classList.add('hl'))};
+xcode.addEventListener('click',e=>{const l=e.target.closest('.ln[data-n]');if(l)pick(+l.dataset.n)});
+xcode.addEventListener('keydown',e=>{
+  const l=e.target.closest('.ln[data-n]');if(!l)return;
+  const all=[...xcode.querySelectorAll('.ln[data-n]')],i=all.indexOf(l);
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(+l.dataset.n)}
+  else if(e.key==='ArrowDown'&&all[i+1]){e.preventDefault();all[i+1].focus();pick(+all[i+1].dataset.n)}
+  else if(e.key==='ArrowUp'&&all[i-1]){e.preventDefault();all[i-1].focus();pick(+all[i-1].dataset.n)}
+});
+const panel=$('#panel');
+panel.addEventListener('mouseover',e=>{const li=e.target.closest('li[data-k]');hl(li&&li.dataset.k)});
+panel.addEventListener('mouseleave',()=>hl(null));
+panel.addEventListener('focusin',e=>{const li=e.target.closest('li[data-k]');hl(li&&li.dataset.k)});
+panel.addEventListener('focusout',()=>hl(null));
+$('#blocks').onclick=e=>{const on=xcode.classList.toggle('blocks');e.currentTarget.setAttribute('aria-pressed',on);e.currentTarget.textContent=on?'Hide indented blocks':'Show indented blocks';$('#blocknote').hidden=!on};
+$('#copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(plain);b.textContent='Copied'}catch(_){b.textContent='Copy blocked: select the code instead'}setTimeout(()=>b.textContent='Copy code',1800)};
+pick(1);
+
+/* ---------- math lab ---------- */
+const ids=['r','g','b'];
+const PRE=[['Orange',[255,128,0]],['Pure red',[255,0,0]],['Pure green',[0,255,0]],['Pure blue',[0,0,255]],['White',[255,255,255]],['Sky blue',[135,206,235]],['Brick',[200,100,50]]];
+$('#presets').innerHTML=PRE.map(([n,p],i)=>`<button type="button" data-i="${i}"><i style="background:${rgb(p)}"></i>${n}</button>`).join('');
+const cur=()=>ids.map(c=>+$('#s'+c).value);
+function lab(){
+  const p=cur(),s=p[0]+p[1]+p[2],nc=Math.floor(s/3),bad=p[0]+p[1]+Math.floor(p[2]/3);
+  $('#swa').style.background=rgb(p);$('#swal').textContent='pixel = '+L(p);
+  $('#swb').style.background=rgb([nc,nc,nc]);$('#swbl').textContent=L([nc,nc,nc]);
+  $('#eq').innerHTML=
+    `<div><span class="lbl">the code</span>(pixel[0] + pixel[1] + pixel[2]) // 3</div>`+
+    `<div><span class="lbl">look up each index</span>(<i class="c0">${p[0]}</i> + <i class="c1">${p[1]}</i> + <i class="c2">${p[2]}</i>) // 3</div>`+
+    `<div><span class="lbl">add inside the parentheses</span>${s} // 3</div>`+
+    `<div><span class="lbl">floor divide${s%3?`: ${s} / 3 is ${(s/3).toFixed(2)}, and // drops the decimal`:''}</span>new_color = ${nc}</div>`;
+  $('#paren').innerHTML=`<b>Without the parentheses</b>, <code>pixel[0] + pixel[1] + pixel[2] // 3</code> divides only blue first: ${p[0]} + ${p[1]} + ${Math.floor(p[2]/3)} = <b class="${bad>255?'bad':''}">${bad}</b>.`+(bad>255?' That’s more than 255, too big to be a color value.':bad!==nc?' That’s the wrong gray.':' Same answer this time, but only by luck.');
+}
+ids.forEach(c=>{
+  $('#s'+c).addEventListener('input',e=>{$('#n'+c).value=e.target.value;lab()});
+  $('#n'+c).addEventListener('input',e=>{const v=Math.max(0,Math.min(255,Math.round(+e.target.value||0)));$('#s'+c).value=v;lab()});
+  $('#n'+c).addEventListener('change',e=>{e.target.value=$('#s'+c).value});
+});
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;PRE[+b.dataset.i][1].forEach((v,i)=>{$('#s'+ids[i]).value=v;$('#n'+ids[i]).value=v});lab()});
+lab();
+
+/* ---------- whole picture ---------- */
+const PW=160,PH=100,N=PW*PH,cv=$('#cv'),cx=cv.getContext('2d',{willReadFrequently:true});
+(function scene(){
+  let g=cx.createLinearGradient(0,0,0,66);g.addColorStop(0,'#2b2d8f');g.addColorStop(.55,'#d9487a');g.addColorStop(1,'#ffb347');
+  cx.fillStyle=g;cx.fillRect(0,0,PW,PH);
+  cx.fillStyle='#ffe066';cx.beginPath();cx.arc(112,50,15,0,Math.PI*2);cx.fill();
+  cx.fillStyle='#6a3d8f';cx.beginPath();cx.moveTo(0,60);cx.lineTo(28,34);cx.lineTo(52,52);cx.lineTo(78,30);cx.lineTo(104,58);cx.lineTo(160,46);cx.lineTo(160,70);cx.lineTo(0,70);cx.fill();
+  cx.fillStyle='#1f8a5b';cx.beginPath();cx.moveTo(0,64);cx.quadraticCurveTo(40,50,80,64);cx.quadraticCurveTo(120,56,160,66);cx.lineTo(160,72);cx.lineTo(0,72);cx.fill();
+  g=cx.createLinearGradient(0,70,0,100);g.addColorStop(0,'#1f5fbf');g.addColorStop(1,'#0b2e6b');cx.fillStyle=g;cx.fillRect(0,70,PW,30);
+  cx.fillStyle='#ffd166';for(let i=0;i<6;i++)cx.fillRect(102+((i*7)%9)-4,74+i*4,22-i*3,2);
+  cx.fillStyle='#d7263d';cx.beginPath();cx.moveTo(30,84);cx.lineTo(58,84);cx.lineTo(53,90);cx.lineTo(35,90);cx.fill();
+  cx.fillStyle='#ffffff';cx.beginPath();cx.moveTo(44,82);cx.lineTo(44,64);cx.lineTo(56,82);cx.fill();
+  cx.fillStyle='#3a2a1a';cx.fillRect(43,64,1.5,20);
+})();
+const orig=cx.getImageData(0,0,PW,PH);
+let img=new ImageData(new Uint8ClampedArray(orig.data),PW,PH),k=0,raf=0;
+const scan=$('#scan');
+function stats(x,y){
+  $('#stats').innerHTML=`<div class="vr"><span>x</span><b>${x??'–'}</b></div><div class="vr"><span>y</span><b>${y??'–'}</b></div><div class="vr"><span>pixels changed</span><b>${k.toLocaleString()} of ${N.toLocaleString()}</b></div><div class="vr"><span>set_red + set_green + set_blue calls</span><b>${(k*3).toLocaleString()}</b></div>`;
+}
+const pos=i=>$('#order').value==='xy'?[Math.floor(i/PH),i%PH]:[i%PW,Math.floor(i/PW)];
+function frame(){
+  const n=+$('#speed').value,d=img.data;let x,y;
+  for(let i=0;i<n&&k<N;i++,k++){[x,y]=pos(k);const j=(y*PW+x)*4;const nc=Math.floor((d[j]+d[j+1]+d[j+2])/3);d[j]=d[j+1]=d[j+2]=nc}
+  cx.putImageData(img,0,0);stats(x,y);
+  if(k<N&&n<N){
+    scan.style.display='block';
+    if($('#order').value==='xy')Object.assign(scan.style,{left:x/PW*100+'%',top:0,width:100/PW+'%',height:'100%'});
+    else Object.assign(scan.style,{left:0,top:y/PH*100+'%',width:'100%',height:100/PH+'%'});
+    raf=requestAnimationFrame(frame);
+  }else{scan.style.display='none';raf=0;$('#go').disabled=k>=N;$('#go').textContent='Run change_picture()'}
+}
+$('#go').onclick=()=>{if(raf){cancelAnimationFrame(raf);raf=0;scan.style.display='none';$('#go').textContent='Keep going';return}$('#go').textContent='Pause';frame()};
+function resetPic(){cancelAnimationFrame(raf);raf=0;k=0;img=new ImageData(new Uint8ClampedArray(orig.data),PW,PH);cx.putImageData(img,0,0);scan.style.display='none';$('#go').disabled=false;$('#go').textContent='Run change_picture()';stats()}
+$('#undo').onclick=resetPic;$('#order').onchange=resetPic;
+$('#cvw').addEventListener('pointermove',e=>{
+  const r=cv.getBoundingClientRect(),x=Math.min(PW-1,Math.floor((e.clientX-r.left)/r.width*PW)),y=Math.min(PH-1,Math.floor((e.clientY-r.top)/r.height*PH));
+  const j=(y*PW+x)*4,o=[orig.data[j],orig.data[j+1],orig.data[j+2]],nc=Math.floor((o[0]+o[1]+o[2])/3);
+  $('#readout').innerHTML=`Pixel <b>(${x}, ${y})</b><br>get_pixel gives <span class="dot" style="background:${rgb(o)}"></span>${lst(o)}<br>black_and_white returns <span class="dot" style="background:${rgb([nc,nc,nc])}"></span><b>${nc}</b>`;
+});
+stats();
+
+/* ---------- quiz ---------- */
+const Q=[
+ {q:'<code>pixel = [90, 30, 60]</code>. What does <code>black_and_white(pixel)</code> return?',a:'60',e:'90 + 30 + 60 = 180, and 180 // 3 = 60.'},
+ {q:'<code>pixel = [100, 100, 101]</code>. What does <code>black_and_white(pixel)</code> return?',a:'100',e:'100 + 100 + 101 = 301, and 301 // 3 is 100. The .33 is dropped.'},
+ {q:'An image is 5 pixels wide and 4 pixels tall. How many times does <code>image.set_red</code> run?',a:'20',e:'The outer loop runs 5 times, and the inner loop runs 4 times for each of those: 5 × 4 = 20, once per pixel.'},
+ {q:'Someone deletes the parentheses: <code>pixel[0] + pixel[1] + pixel[2] // 3</code>. With <code>[90, 30, 60]</code>, what is the result?',a:'140',e:'Division happens before addition, so only 60 is divided: 90 + 30 + 20 = 140. That’s why the parentheses are there.'},
+ {q:'What numbers does <code>range(4)</code> produce?',o:['1, 2, 3, 4','0, 1, 2, 3','0, 1, 2, 3, 4'],a:1,e:'<code>range</code> starts at 0 and stops <i>before</i> 4. That’s four numbers, one for each column.'},
+ {q:'In a 5 × 4 image, which pixel is changed right after <code>(0, 3)</code>?',o:['(1, 3)','(0, 4)','(1, 0)'],a:2,e:'(0, 3) is the bottom of column 0, since y only goes up to 3. The inner loop is done, so x becomes 1 and y starts over at 0.'},
+ {q:'Why does line 2 use <code>//</code> instead of <code>/</code>?',o:['// is faster','/ would give a decimal like 116.67, but a color value must be a whole number','// rounds to the nearest whole number'],a:1,e:'<code>//</code> divides and drops the decimal part. It doesn’t round: 116.67 becomes 116, not 117.'},
+ {q:'What happens if you delete line 12, <code>image.set_blue(x, y, new_color)</code>?',o:['Nothing; the picture is still gray','Every pixel keeps its original blue, so the picture isn’t gray','Python gives an error'],a:1,e:'Red and green get the gray value, but blue stays as it was. R, G and B are no longer equal, so the pixels aren’t gray.'}
+];
+const got=new Set();
+$('#qz').innerHTML=Q.map((q,i)=>`<li data-i="${i}"><p>${q.q}</p>${q.o?`<div class="mc" role="radiogroup">${q.o.map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}">${esc(o)}</label>`).join('')}</div><button class="btn" data-c>Check</button>`:`<div class="in"><input type="text" inputmode="numeric" aria-label="Your answer"><button class="btn" data-c>Check</button></div>`}<div class="fb" aria-live="polite"></div></li>`).join('');
+const score=()=>{$('#score').textContent=`${got.size} of ${Q.length} correct so far`};
+function check(li){
+  const i=+li.dataset.i,q=Q[i],fb=li.querySelector('.fb');let ans;
+  if(q.o){const r=li.querySelector('input:checked');if(!r){fb.className='fb';fb.textContent='Pick an answer first.';return}ans=+r.value===q.a}
+  else{const v=li.querySelector('input').value.trim();if(!v){fb.className='fb';fb.textContent='Type a number first.';return}ans=v===q.a}
+  fb.className='fb '+(ans?'ok':'no');
+  fb.innerHTML=ans?`<b>Correct.</b> ${q.e}`:'<b>Not yet.</b> Try again, or step through the tracer above to check.';
+  if(ans)got.add(i);score();
+}
+$('#qz').addEventListener('click',e=>{if(e.target.matches('[data-c]'))check(e.target.closest('li'))});
+$('#qz').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[type=text]'))check(e.target.closest('li'))});
+score();
+}
+</script>
+</body>
+</html>

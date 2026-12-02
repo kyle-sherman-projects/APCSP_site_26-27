@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Counting Odd Numbers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a patient classroom explainer; plain words, one idea per line.
+   IDEA: a debugger stepping through AP pseudocode while a trace table fills in, the way students trace on paper.
+   PICTURE: the live tracer (code, variables, condition, trace table) right under the title.
+   COLOUR and TYPE: white paper, dark editor; orange for count, blue for i, green/red only for true/false. Libre Franklin + JetBrains Mono.
+   LAYOUT: same five-section format as the Black and White Filter page. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#111215);--ink:light-dark(#1e1f22,#ececee);--mute:light-dark(#5b5e66,#a3a6ad);
+  --soft:light-dark(#f3f4f6,#1b1d21);--hair:light-dark(rgba(30,31,34,.16),rgba(255,255,255,.14));
+  --cnt:light-dark(#c2410c,#ff9a5c);--cnt-bg:light-dark(#ffedd5,#3a2414);
+  --iv:light-dark(#1f5fbf,#6aa1ff);--iv-bg:light-dark(#e2ebfa,#16243d);
+  --hi:light-dark(#fff1a8,#4a4113);--ok:light-dark(#1b8a3e,#4fd07a);--ok-bg:light-dark(#e1f3e7,#143020);
+  --no:light-dark(#d7263d,#ff6b7d);--no-bg:light-dark(#fbe4e7,#3a161c);
+  --ed:#15171c;--edt:#e4e6eb}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 'Libre Franklin',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;margin:6px 0 12px;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.1;font-weight:800;margin:0 0 8px;text-wrap:balance}
+h3{font-size:19px;margin:0 0 6px}
+p{margin:6px 0;max-width:70ch}
+.crumb{font-size:14px;color:var(--mute);font-weight:600}
+.crumb a{color:inherit;text-underline-offset:3px}.crumb a:hover{color:var(--ink)}
+.lede{font-size:18px;max-width:62ch}
+code,.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.9em}
+p code,li code,dd code,td code,.narr code,.fb code{background:var(--soft);border:1px solid var(--hair);border-radius:4px;padding:0 4px;overflow-wrap:anywhere}
+.cnt{color:var(--cnt);font-weight:700}.iv{color:var(--iv);font-weight:700}
+.T{color:var(--ok);font-weight:700}.F{color:var(--no);font-weight:700}
+.prob{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:24px;align-items:center;margin:18px 0}
+.prob pre{margin:0;font:15px/1.6 'JetBrains Mono',monospace;background:var(--ed);color:var(--edt);padding:12px 18px;border-radius:8px;overflow-x:auto}
+.strip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.strip i{aspect-ratio:1;border-radius:4px;display:grid;place-items:center;font:600 13px 'JetBrains Mono',monospace;font-style:normal;border:1.5px solid var(--hair);color:var(--mute)}
+.strip i.odd{background:var(--cnt-bg);border-color:var(--cnt);color:var(--cnt)}
+.strip-cap{font-size:14px;color:var(--mute);margin-top:6px}
+.scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.scroll a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;border:1.5px solid var(--hair);border-radius:999px;padding:9px 16px}
+.scroll a:hover{border-color:var(--ink)}
+section+section{border-top:1px solid var(--hair)}
+.intro{margin-bottom:18px}
+
+.btn{min-height:44px;padding:0 16px;border-radius:6px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);font:600 15px 'Libre Franklin',sans-serif;cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.ln:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,.parts li:focus-visible{outline:3px solid var(--iv);outline-offset:2px}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.ctrls .prog{margin-left:auto;color:var(--mute);font-size:14px;white-space:nowrap}
+
+/* code editor */
+.code{background:var(--ed);color:var(--edt);border-radius:8px;padding:12px 0;font:15px/1.8 'JetBrains Mono',ui-monospace,monospace;overflow-x:auto}
+.ln{display:flex;white-space:pre;padding-right:14px;border-left:4px solid transparent;min-height:1.8em}
+.ln .no{width:2.6em;text-align:right;padding-right:1em;color:#6b7080;flex:none;user-select:none}
+.ln.on{background:#2e3956;border-left-color:#ffd166}
+.ln.skip{opacity:.38;text-decoration:line-through;text-decoration-color:#ff6b7d}
+.ln .tag{font:600 11.5px 'Libre Franklin',sans-serif;color:#1e1f22;background:#ffd166;border-radius:3px;padding:1px 6px;margin-left:12px;align-self:center}
+.kw{color:#d9a0ff;font-weight:700}.n{color:#f9a07a}.op{color:#89ddff}.p{color:#a9aec6}.vc{color:#ffb27a}.vi{color:#8cb4ff}
+.ig{display:inline-block}
+.blocks .ig.d1{background:rgba(217,160,255,.16);box-shadow:inset 2px 0 0 #d9a0ff}
+.blocks .ig.d2{background:rgba(255,203,107,.18);box-shadow:inset 2px 0 0 #ffcb6b}
+.code .hl{background:rgba(255,209,102,.3);outline:1px solid #ffd166;border-radius:2px}
+
+/* tracer */
+.tracer{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:22px;align-items:start}
+.narr{font-size:17px;min-height:4.4em;padding:12px 16px;background:var(--soft);border-radius:8px;border-left:4px solid var(--ink)}
+.side{display:grid;gap:14px}
+.vars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.var{border:2px solid;border-radius:8px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;transition:background-color .3s}
+.var span{font:700 16px 'JetBrains Mono',monospace}
+.var b{font:800 clamp(30px,4vw,40px)/1 'JetBrains Mono',monospace}
+.var.c{border-color:var(--cnt);color:var(--cnt)}.var.i{border-color:var(--iv);color:var(--iv)}
+.var.chg{background:var(--hi)}
+.var .nil{font:italic 14px 'Libre Franklin',sans-serif;color:var(--mute)}
+.reps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.chip{font:600 13px 'JetBrains Mono',monospace;min-width:32px;text-align:center;border:1.5px solid var(--hair);border-radius:5px;padding:3px 6px}
+.chip.now{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.past{color:var(--mute);text-decoration:line-through}
+.cond{border:1.5px solid var(--hair);border-radius:8px;padding:10px 14px;font:15px/1.7 'JetBrains Mono',monospace;min-height:5.4em}
+.cond .lbl{display:block;font:600 13px 'Libre Franklin',sans-serif;color:var(--mute)}
+.cond .res{display:inline-block;border-radius:4px;padding:0 8px;font-weight:700}
+.cond .res.T{background:var(--ok-bg)}.cond .res.F{background:var(--no-bg)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{border:1px solid var(--hair);padding:6px 8px;text-align:right;font-family:'JetBrains Mono',monospace}
+th{font:700 12.5px 'Libre Franklin',sans-serif;text-align:right;background:var(--soft);vertical-align:bottom}
+td:first-child,th:first-child{text-align:left}
+tr.now td{background:var(--hi)}
+td.blank{color:var(--hair)}
+.scroll-t{overflow-x:auto}
+
+/* line by line */
+.explore{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.explore .ln{cursor:pointer}
+.explore .ln:hover{background:#20242d}
+.explore .ln.sel{background:#2e3956;border-left-color:#ffd166}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.panel{border:1.5px solid var(--ink);border-radius:8px;padding:16px 18px;position:sticky;top:16px}
+.panel .src{font:14px 'JetBrains Mono',monospace;background:var(--ed);color:var(--edt);padding:8px 12px;border-radius:6px;overflow-x:auto;white-space:pre;margin:6px 0 10px}
+.panel .py{font:14px 'JetBrains Mono',monospace;background:var(--soft);border:1px solid var(--hair);padding:8px 12px;border-radius:6px;overflow-x:auto;white-space:pre;margin:4px 0 0}
+.parts{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.parts li{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:12px;padding:8px 10px;border-radius:6px;background:var(--soft);border:1.5px solid transparent}
+.parts li:hover{border-color:var(--ink)}
+.parts li>code{background:none;border:0;padding:0;font-weight:700;align-self:start}
+.note{font-size:14.5px;color:var(--mute);margin-top:10px}
+.pylbl{font-size:13px;font-weight:700;color:var(--mute);margin-top:12px}
+
+/* MOD lab */
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.sl{display:grid;grid-template-columns:4.5em minmax(0,1fr) 4.2em;align-items:center;gap:10px;margin:8px 0}
+.sl label{font-weight:700}
+.sl input[type=range]{width:100%;height:30px;accent-color:#1f5fbf}
+input[type=number]{font:16px 'JetBrains Mono',monospace;width:100%;min-height:40px;padding:6px;border:1.5px solid var(--hair);border-radius:6px;background:var(--bg);color:var(--ink)}
+.groups{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;min-height:40px}
+.grp{display:flex;gap:4px;padding:5px;border:1.5px solid var(--hair);border-radius:8px}
+.grp.left{border:2px dashed var(--cnt);background:var(--cnt-bg)}
+.dot{width:18px;height:18px;border-radius:50%;background:var(--iv)}
+.grp.left .dot{background:var(--cnt)}
+.big{font:800 clamp(30px,4.5vw,44px)/1.1 'JetBrains Mono',monospace;margin:4px 0 10px}
+.eq{font:15px/1.6 'JetBrains Mono',monospace}
+.eq div{padding:6px 10px;border-left:3px solid var(--hair)}
+.eq div:last-child{border-left-color:var(--ink);font-weight:700}
+.eq .lbl{font:13px 'Libre Franklin',sans-serif;color:var(--mute);display:block}
+.line{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;margin-top:10px}
+.line div{text-align:center;font:13px 'JetBrains Mono',monospace;border:1.5px solid var(--hair);border-radius:5px;padding:4px 0}
+.line div b{display:block;font-size:15px}
+.line div.odd{background:var(--cnt-bg);border-color:var(--cnt)}
+.line div.sel{outline:3px solid var(--ink);outline-offset:1px}
+.side-note{margin-top:14px;padding:10px 14px;border:1.5px dashed var(--hair);border-radius:8px;font-size:15px}
+
+/* change the code */
+.play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.ed{font:15px/2.3 'JetBrains Mono',monospace;background:var(--ed);color:var(--edt);padding:12px 18px;border-radius:8px;overflow-x:auto;white-space:pre}
+.ed input,.ed select{font:700 15px 'JetBrains Mono',monospace;width:4.2em;min-height:36px;padding:2px 6px;border-radius:5px;border:1.5px solid #ffd166;background:#2a2f3b;color:#ffd166;text-align:center}
+.ed select{width:auto}
+.result{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ivals{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px}
+.ivals span{font:600 13px 'JetBrains Mono',monospace;min-width:34px;text-align:center;border-radius:5px;padding:3px 5px;border:1.5px solid var(--hair);color:var(--mute)}
+.ivals span.t{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.presets button{min-height:40px;font:600 14px 'Libre Franklin',sans-serif;border:1.5px solid var(--hair);background:var(--bg);color:var(--ink);border-radius:999px;padding:0 14px;cursor:pointer}
+.presets button:hover{border-color:var(--ink)}
+
+/* quiz */
+.qz{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;counter-reset:q}
+.qz>li{border:1.5px solid var(--hair);border-radius:8px;padding:14px 16px;counter-increment:q}
+.qz>li::before{content:"Question " counter(q);font-size:13px;font-weight:700;color:var(--mute)}
+.qz p{margin:4px 0 10px}
+.qz pre{font:14px/1.5 'JetBrains Mono',monospace;background:var(--soft);border:1px solid var(--hair);padding:8px 12px;border-radius:6px;overflow-x:auto;margin:4px 0 10px}
+.qz .in{display:flex;gap:8px;flex-wrap:wrap}
+.qz input[type=text]{font:16px 'JetBrains Mono',monospace;width:7em;min-height:44px;padding:0 10px;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink)}
+.qz .mc{display:grid;gap:6px;margin-bottom:8px}
+.qz .mc label{display:flex;gap:10px;align-items:center;min-height:40px;padding:4px 10px;border:1.5px solid var(--hair);border-radius:6px;cursor:pointer;font-size:15px}
+.qz .mc label b{font-family:'Libre Franklin',sans-serif;width:1.2em}
+.qz .mc input{width:18px;height:18px;flex:none}
+.fb{margin-top:8px;font-size:15px}
+.fb.ok b{color:var(--ok)}.fb.no b{color:var(--no)}
+.score{font-weight:700;margin:0 0 12px}
+
+.foot{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px}
+.ap{border:2px dashed var(--iv);border-radius:8px;padding:14px 16px}
+dl{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:0}
+dt{font-weight:700}dd{margin:0 0 6px;font-size:15px;color:var(--mute)}
+
+@media(max-width:860px){.tracer,.explore,.lab,.play,.foot,.prob{grid-template-columns:minmax(0,1fr)}.panel{position:static}.qz{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ctrls .prog{margin-left:0;width:100%}.parts li{grid-template-columns:minmax(0,1fr);gap:2px}.line{grid-template-columns:repeat(6,minmax(0,1fr))}th,td{padding:5px 4px;font-size:12.5px}}
+@media(prefers-reduced-motion:reduce){.var{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <p class="crumb"><a href="../08-68-for-loop-practice.html">← Back to 6.8 For Loop Practice</a> · AP-style practice</p>
+    <h1>Counting the odd numbers, one step at a time</h1>
+    <p class="lede">After the code below runs, what is the value of <code>count</code>? Trace it line by line, take each piece of syntax apart, and test what changes when the code changes.</p>
+    <div class="prob">
+      <pre id="probcode"></pre>
+      <div>
+        <div class="strip" id="strip" aria-hidden="true"></div>
+        <p class="strip-cap">Odd numbers have a remainder of 1 when divided by 2. Those are the values of <code>i</code> that add 1 to <code>count</code>.</p>
+      </div>
+    </div>
+    <nav class="scroll" aria-label="Sections">
+      <a href="#run">Watch it run</a><a href="#lines">Line by line</a><a href="#mod">What MOD does</a><a href="#change">Change the code</a><a href="#check">Check yourself</a>
+    </nav>
+  </div>
+</header>
+
+<section id="run" class="band"><div class="wrap">
+  <div class="intro">
+    <h2>Watch it run</h2>
+    <p>Press <b>Step</b> to run one line at a time. The yellow line is running now. Crossed-out lines are skipped because the <code>IF</code> condition was false. The trace table on the right is exactly what you'd write on scratch paper during the exam.</p>
+  </div>
+  <div class="ctrls">
+    <button class="btn" id="back" aria-label="Back one step">◀ Back</button>
+    <button class="btn pri" id="step">Step ▶</button>
+    <button class="btn" id="nextrep">Skip to next repetition</button>
+    <button class="btn" id="play">Play</button>
+    <button class="btn" id="reset">Reset</button>
+    <span class="prog" id="prog"></span>
+  </div>
+  <div class="narr" id="narr" aria-live="polite"></div>
+  <div class="tracer" style="margin-top:16px">
+    <div class="code" id="tcode"></div>
+    <div class="side">
+      <div class="vars" id="vars"></div>
+      <div class="reps" id="reps"></div>
+      <div class="cond" id="cond"></div>
+      <div class="scroll-t"><table id="ttab"></table></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="lines" class="band"><div class="wrap">
+  <div class="intro">
+    <h2>Line by line</h2>
+    <p>Click any line to see what it does, what each symbol means, and how you'd write it in Python. Point at a piece in the list to highlight it in the code.</p>
+  </div>
+  <div class="bar">
+    <button class="btn" id="blocks" aria-pressed="false">Show blocks</button>
+    <button class="btn" id="copy">Copy code</button>
+  </div>
+  <div class="explore">
+    <div class="code" id="xcode" role="listbox" aria-label="Code lines"></div>
+    <div class="panel" id="panel" aria-live="polite"></div>
+  </div>
+  <p class="note" id="blocknote" hidden>AP pseudocode groups lines with curly braces <code>{ }</code>. Purple: inside the <code>REPEAT</code> loop, which runs 5 times. Yellow: inside the <code>IF</code>, which runs only when the condition is true. Python uses indentation for the same job.</p>
+</div></section>
+
+<section id="mod" class="band"><div class="wrap">
+  <div class="intro">
+    <h2>What MOD does</h2>
+    <p><code>a MOD b</code> is the <b>remainder</b> when you divide <code>a</code> by <code>b</code>. Move the slider and watch the dots get split into groups. Whatever can't make a full group is the answer.</p>
+  </div>
+  <div class="lab">
+    <div>
+      <div class="sl"><label for="ma" class="iv">a</label><input type="range" id="ma" min="0" max="30" value="7"><input type="number" id="mna" min="0" max="30" value="7" aria-label="a"></div>
+      <div class="sl"><label for="mb">b</label><input type="range" id="mb" min="1" max="6" value="2"><input type="number" id="mnb" min="1" max="6" value="2" aria-label="b"></div>
+      <div class="groups" id="groups" aria-hidden="true"></div>
+    </div>
+    <div>
+      <div class="big" id="modbig"></div>
+      <div class="eq" id="modeq"></div>
+      <p class="pylbl" id="linecap"></p>
+      <div class="line" id="mline"></div>
+      <div class="side-note"><b>The pattern to remember:</b> <code>n MOD 2</code> is <b>0</b> when n is even and <b>1</b> when n is odd. So <code>i MOD 2 ≠ 0</code> is just a way of asking “is <code>i</code> odd?”</div>
+    </div>
+  </div>
+</div></section>
+
+<section id="change" class="band"><div class="wrap">
+  <div class="intro">
+    <h2>Change the code</h2>
+    <p>Edit the yellow boxes and the answer updates instantly. AP questions love to change one small thing, so try to predict the new <code>count</code> before you look.</p>
+  </div>
+  <div class="play">
+    <div>
+      <div class="ed" id="ed"></div>
+      <div class="presets" id="presets"></div>
+    </div>
+    <div>
+      <div class="result" id="result"></div>
+      <p class="pylbl">Values of i the loop checks (green = condition true, count goes up)</p>
+      <div class="ivals" id="ivals"></div>
+      <p class="note" id="explain"></p>
+    </div>
+  </div>
+</div></section>
+
+<section id="check" class="band"><div class="wrap">
+  <div class="intro">
+    <h2>Check yourself</h2>
+    <p class="score" id="score"></p>
+  </div>
+  <ol class="qz" id="qz"></ol>
+</div></section>
+
+<footer class="band" style="border-top:1px solid var(--hair)"><div class="wrap foot">
+  <div class="ap">
+    <h3>Pseudocode to Python</h3>
+    <div class="scroll-t"><table>
+      <thead><tr><th>AP pseudocode</th><th>Python</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>count ← 0</code></td><td><code>count = 0</code></td><td style="font-family:inherit;text-align:left">Store a value</td></tr>
+        <tr><td><code>REPEAT 5 TIMES</code></td><td><code>for _ in range(5):</code></td><td style="font-family:inherit;text-align:left">Run the block 5 times</td></tr>
+        <tr><td><code>a MOD b</code></td><td><code>a % b</code></td><td style="font-family:inherit;text-align:left">Remainder</td></tr>
+        <tr><td><code>≠</code></td><td><code>!=</code></td><td style="font-family:inherit;text-align:left">Not equal to</td></tr>
+        <tr><td><code>=</code></td><td><code>==</code></td><td style="font-family:inherit;text-align:left">Equal to (a comparison)</td></tr>
+        <tr><td><code>{ }</code></td><td>indentation</td><td style="font-family:inherit;text-align:left">Groups lines into a block</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">On the exam, <code>=</code> means “is equal to,” never “store.” Storing is always <code>←</code>.</p>
+  </div>
+  <div>
+    <h3>Words to know</h3>
+    <dl>
+      <dt>Iteration</dt><dd>Repeating a block of code. <code>REPEAT n TIMES</code> is one kind.</dd>
+      <dt>Selection</dt><dd>Choosing whether to run a block, based on a condition. That's what <code>IF</code> does.</dd>
+      <dt>Counter</dt><dd>A variable that goes up by 1 each time something happens, like <code>count</code>. Start it at 0 before the loop.</dd>
+      <dt>Boolean expression</dt><dd>Something that is either true or false, like <code>i MOD 2 ≠ 0</code>.</dd>
+      <dt>MOD</dt><dd>The remainder after division. <code>7 MOD 2</code> is 1.</dd>
+      <dt>Trace table</dt><dd>A table with a column for each variable and a row for each pass through the loop.</dd>
+    </dl>
+  </div>
+</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- header strip ---------- */
+$('#strip').innerHTML=Array.from({length:12},(_,k)=>`<i class="${(k+1)%2?'odd':''}">${k+1}</i>`).join('');
+
+/* ---------- code as tokens: [text, class, key] ---------- */
+const T=(t,c,k)=>[t,c,k],S=' ';
+const LINES=[
+ [T('count','vc','var'),S,T('←','op','arrow'),S,T('0','n','val')],
+ [T('i','vi','var'),S,T('←','op','arrow'),S,T('1','n','val')],
+ [T('REPEAT','kw','rep'),S,T('5','n','n'),S,T('TIMES','kw','rep')],
+ [T('{','p','brace')],
+ ['    ',T('IF','kw','if'),S,T('(','p','paren'),T('i','vi','mod'),S,T('MOD','kw','mod'),S,T('2','n','mod'),S,T('≠','op','ne'),S,T('0','n','ne'),T(')','p','paren')],
+ ['    ',T('{','p','brace')],
+ ['        ',T('count','vc','left'),S,T('←','op','arrow'),S,T('count','vc','right'),S,T('+','op','right'),S,T('1','n','right')],
+ ['    ',T('}','p','brace')],
+ ['    ',T('i','vi','left'),S,T('←','op','arrow'),S,T('i','vi','right'),S,T('+','op','right'),S,T('1','n','right')],
+ [T('}','p','brace')]
+];
+const plain=LINES.map(l=>l.map(t=>typeof t==='string'?t:t[0]).join('')).join('\n');
+function toks(line,keys){
+  return line.map((t,i)=>{
+    if(typeof t==='string'){
+      if(i===0&&/^ +$/.test(t)){let o='';for(let d=1;d<=t.length/4;d++)o+=`<span class="ig d${d}"${keys?' data-k="ind"':''}>    </span>`;return o}
+      return esc(t);
+    }
+    return `<span class="${t[1]}"${keys?` data-k="${t[2]}"`:''}>${esc(t[0])}</span>`;
+  }).join('')||' ';
+}
+$('#probcode').innerHTML=LINES.map(l=>toks(l,false)).join('\n');
+
+/* ---------- tracer ---------- */
+const REPS=5;
+const steps=(()=>{
+  const out=[],rows=[];let count,i;
+  const add=(line,msg,o)=>out.push(Object.assign({line,msg,count,i,rows:rows.map(r=>({...r})),skip:false},o||{}));
+  count=0;add(1,'<code>count ← 0</code> stores 0 in <code>count</code>. It starts at 0 because nothing has been counted yet.');
+  i=1;add(2,'<code>i ← 1</code> stores 1 in <code>i</code>. This is the first number we’ll check.');
+  for(let r=1;r<=REPS;r++){
+    const row={r,i0:i};rows.push(row);
+    add(3,`<code>REPEAT 5 TIMES</code>: starting repetition <b>${r}</b> of 5.`+(r===1?' The loop counts its own repetitions. It doesn’t use <code>i</code> for that.':''),{rep:r});
+    const m=i%2,t=m!==0;row.mod=m;row.t=t;
+    add(5,`Check the condition: <code>${i} MOD 2</code> is <b>${m}</b>, and <code>${m} ≠ 0</code> is <b class="${t?'T':'F'}">${t}</b>. `+(t?`${i} is odd, so the code inside the <code>IF</code> runs.`:`${i} is even, so the computer skips the block and jumps to line 9.`),{rep:r,cond:{i,m,t}});
+    if(t){count++;row.c=count;add(7,`<code>count ← count + 1</code>: take the old count, ${count-1}, add 1, and store <b>${count}</b> back in <code>count</code>.`,{rep:r,cond:{i,m,t}})}
+    else{row.c=count;}
+    i++;row.i1=i;
+    add(9,`<code>i ← i + 1</code>: ${i-1} + 1 = <b>${i}</b>. This happens every repetition, whether the <code>IF</code> was true or not, because line 9 is outside the <code>IF</code>’s braces.`+(t?'':' <code>count</code> stayed at '+count+'.'),{rep:r,cond:{i:i-1,m,t},skip:!t});
+  }
+  add(10,`The loop has run 5 times, so it ends. <code>i</code> took the values 1, 2, 3, 4, 5, and the odd ones (1, 3, 5) each added 1. <b>The answer: <code>count</code> is 3.</b>`,{done:true,rep:6});
+  return out;
+})();
+
+let si=0,timer=null;
+const tcode=$('#tcode');
+tcode.innerHTML=LINES.map((l,i)=>`<div class="ln" data-n="${i+1}"><span class="no">${i+1}</span><span>${toks(l,false)}</span></div>`).join('');
+const tl=[...tcode.children];
+function drawStep(){
+  const st=steps[si],pv=steps[si-1]||{};
+  tl.forEach((el,k)=>{const n=k+1;el.classList.toggle('on',n===st.line);el.classList.toggle('skip',st.skip&&n>=6&&n<=8)});
+  $('#narr').innerHTML=st.msg;
+  const v=(cls,name,val,old)=>`<div class="var ${cls}${val!==old&&val!==undefined?' chg':''}"><span>${name}</span>${val===undefined?'<span class="nil">not set yet</span>':`<b>${val}</b>`}</div>`;
+  $('#vars').innerHTML=v('c','count',st.count,pv.count)+v('i','i',st.i,pv.i);
+  $('#reps').innerHTML='<code>REPEAT 5 TIMES</code>'+Array.from({length:REPS},(_,k)=>{const r=k+1;return `<span class="chip${st.rep===r?' now':st.rep>r?' past':''}">${r}</span>`}).join('');
+  const c=st.cond;
+  $('#cond').innerHTML='<span class="lbl">The IF condition</span>'+(c?`i MOD 2 ≠ 0<br>${c.i} MOD 2 ≠ 0<br>${c.m} ≠ 0 → <span class="res ${c.t?'T':'F'}">${c.t}</span>`:'<span class="lbl" style="font-style:italic">Not checked yet.</span>');
+  const rows=st.rows,cur=st.done?0:st.rep;
+  $('#ttab').innerHTML='<thead><tr><th>Repetition</th><th>i at start</th><th>i MOD 2</th><th>≠ 0?</th><th>count after</th><th>i after</th></tr></thead><tbody>'+
+    Array.from({length:REPS},(_,k)=>{const r=rows[k]||{},f=x=>x===undefined?'<td class="blank">·</td>':`<td>${x}</td>`;
+      return `<tr class="${cur===k+1?'now':''}"><td>${k+1}</td>${f(r.i0)}${f(r.mod)}${r.t===undefined?'<td class="blank">·</td>':`<td class="${r.t?'T':'F'}">${r.t}</td>`}${r.c===undefined||(r.t&&st.line<7&&cur===k+1)?'<td class="blank">·</td>':`<td class="cnt">${r.c}</td>`}${r.i1===undefined?'<td class="blank">·</td>':`<td class="iv">${r.i1}</td>`}</tr>`}).join('')+'</tbody>';
+  $('#prog').textContent=`Step ${si+1} of ${steps.length}`;
+  $('#back').disabled=si===0;$('#step').disabled=$('#nextrep').disabled=si===steps.length-1;
+  if(si===steps.length-1)stop();
+}
+const go=i=>{si=Math.max(0,Math.min(steps.length-1,i));drawStep()};
+function stop(){clearInterval(timer);timer=null;$('#play').textContent='Play'}
+$('#step').onclick=()=>go(si+1);
+$('#back').onclick=()=>{stop();go(si-1)};
+$('#nextrep').onclick=()=>{let j=si+1;while(j<steps.length-1&&steps[j].line!==3)j++;go(j)};
+$('#reset').onclick=()=>{stop();go(0)};
+$('#play').onclick=()=>{if(timer)return stop();if(si===steps.length-1)go(0);$('#play').textContent='Pause';timer=setInterval(()=>go(si+1),1100)};
+document.addEventListener('keydown',e=>{
+  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  const r=$('#run').getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
+  if(e.key==='ArrowRight'){e.preventDefault();go(si+1)}else if(e.key==='ArrowLeft'){e.preventDefault();stop();go(si-1)}
+});
+drawStep();
+
+/* ---------- line by line ---------- */
+const INFO={
+ 1:{t:'Start the counter at 0',py:'count = 0',d:'Creates the variable <code>count</code> and stores 0 in it. A counter always starts at 0 <b>before</b> the loop, so it only counts what happens inside.',c:[
+  ['var','count','The variable’s name. It will hold how many odd numbers we’ve seen.'],
+  ['arrow','←','<b>Assignment</b>: store the value on the right in the variable on the left. Read it as “gets”: “count gets 0.”'],
+  ['val','0','The starting value.']]},
+ 2:{t:'Start i at 1',py:'i = 1',d:'Creates <code>i</code> and stores 1. <code>i</code> is the number being checked each time through the loop.',c:[
+  ['var','i','A short name programmers often use for a number that steps through values.'],
+  ['arrow','←','Assignment again: “i gets 1.”'],
+  ['val','1','The first number to check. Change this and the answer can change (try it in “Change the code”).']]},
+ 3:{t:'Repeat the block 5 times',py:'for _ in range(5):',d:'The loop. Everything between the braces on lines 4 and 10 runs 5 times in a row, then the program moves on.',c:[
+  ['rep','REPEAT … TIMES','<b>Iteration</b>: run the block a fixed number of times. The loop keeps track of the repetitions itself.'],
+  ['n','5','How many times. Note: <code>i</code> is <b>not</b> what stops the loop. It would stop after 5 times even if nothing changed <code>i</code>.']]},
+ 4:{t:'The loop’s block begins',py:'(Python uses indentation instead)',d:'An opening brace starts the block of code that belongs to <code>REPEAT</code>. Its partner is the closing brace on line 10.',c:[
+  ['brace','{','Start of a block. Lines 5 through 9 are inside the loop.']]},
+ 5:{t:'Only continue if i is odd',py:'if i % 2 != 0:',d:'<b>Selection</b>. The condition in parentheses is checked. If it’s true, lines 6–8 run. If it’s false, they’re skipped and the computer goes to line 9.',c:[
+  ['if','IF','Run the next block only when the condition is true.'],
+  ['paren','( )','Hold the condition: a Boolean expression that is either true or false.'],
+  ['mod','i MOD 2','The remainder when <code>i</code> is divided by 2. It’s 0 for even numbers and 1 for odd numbers.'],
+  ['ne','≠ 0','“Is not equal to 0.” A remainder that isn’t 0 means <code>i</code> is odd.'],
+  ['ind','indent','Inside the loop. Pseudocode uses braces for grouping; the indent just makes it readable.']]},
+ 6:{t:'The IF’s block begins',py:'(Python uses indentation instead)',d:'Starts the block that only runs when the condition on line 5 is true.',c:[['brace','{','Start of the IF block: just line 7.']]},
+ 7:{t:'Add 1 to the counter',py:'count = count + 1',d:'Takes the current value of <code>count</code>, adds 1, and stores the result back in <code>count</code>. It only runs when <code>i</code> is odd.',c:[
+  ['right','count + 1','The right side is worked out <b>first</b>, using the old value. If count is 2, this is 3.'],
+  ['arrow','←','Then the result is stored, replacing the old value.'],
+  ['left','count','The variable that receives the new value. Same variable on both sides is how a counter works.']]},
+ 8:{t:'The IF’s block ends',py:'(Python uses indentation instead)',d:'The closing brace ends the IF block. Anything after it runs whether the condition was true or false.',c:[['brace','}','End of the IF block.']]},
+ 9:{t:'Move on to the next number',py:'i = i + 1',d:'Adds 1 to <code>i</code>, every repetition. This line is <b>outside</b> the IF block (after line 8’s brace) but <b>inside</b> the loop, so it runs all 5 times.',c:[
+  ['right','i + 1','Old value of <code>i</code> plus 1.'],
+  ['left','i','Gets the new value: 1 becomes 2, 2 becomes 3, and so on.'],
+  ['ind','indent','Lined up with <code>IF</code>, not with <code>count</code>. That tells you it’s not part of the IF block.']]},
+ 10:{t:'The loop’s block ends',py:'(Python uses indentation instead)',d:'The closing brace ends the REPEAT block. After the 5th repetition, the program continues past this line, and <code>count</code> holds the answer: 3.',c:[['brace','}','End of the loop. Partner of the brace on line 4.']]}
+};
+const xcode=$('#xcode');
+xcode.innerHTML=LINES.map((l,i)=>`<div class="ln" role="option" tabindex="0" data-n="${i+1}" aria-selected="false"><span class="no">${i+1}</span><span>${toks(l,true)}</span></div>`).join('');
+let sel=5;
+function pick(n){
+  sel=n;const info=INFO[n];
+  xcode.querySelectorAll('.ln[data-n]').forEach(el=>{const on=+el.dataset.n===n;el.classList.toggle('sel',on);el.setAttribute('aria-selected',on)});
+  $('#panel').innerHTML=`<h3>Line ${n}: ${info.t}</h3><div class="src">${toks(LINES[n-1],false)}</div><p>${info.d}</p><ul class="parts">${info.c.map(([k,term,txt])=>`<li tabindex="0" data-k="${k}"><code>${esc(term)}</code><span>${txt}</span></li>`).join('')}</ul><p class="pylbl">In Python</p><div class="py">${esc(info.py)}</div>`;
+}
+const hl=k=>{xcode.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));if(k)xcode.querySelectorAll(`.ln[data-n="${sel}"] [data-k="${k}"]`).forEach(e=>e.classList.add('hl'))};
+xcode.addEventListener('click',e=>{const l=e.target.closest('.ln[data-n]');if(l)pick(+l.dataset.n)});
+xcode.addEventListener('keydown',e=>{
+  const l=e.target.closest('.ln[data-n]');if(!l)return;
+  const all=[...xcode.querySelectorAll('.ln[data-n]')],i=all.indexOf(l);
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(+l.dataset.n)}
+  else if(e.key==='ArrowDown'&&all[i+1]){e.preventDefault();all[i+1].focus();pick(+all[i+1].dataset.n)}
+  else if(e.key==='ArrowUp'&&all[i-1]){e.preventDefault();all[i-1].focus();pick(+all[i-1].dataset.n)}
+});
+const panel=$('#panel');
+panel.addEventListener('mouseover',e=>{const li=e.target.closest('li[data-k]');hl(li&&li.dataset.k)});
+panel.addEventListener('mouseleave',()=>hl(null));
+panel.addEventListener('focusin',e=>{const li=e.target.closest('li[data-k]');hl(li&&li.dataset.k)});
+panel.addEventListener('focusout',()=>hl(null));
+$('#blocks').onclick=e=>{const on=xcode.classList.toggle('blocks');e.currentTarget.setAttribute('aria-pressed',on);e.currentTarget.textContent=on?'Hide blocks':'Show blocks';$('#blocknote').hidden=!on};
+$('#copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(plain);b.textContent='Copied'}catch(_){b.textContent='Copy blocked: select the code instead'}setTimeout(()=>b.textContent='Copy code',1800)};
+pick(5);
+
+/* ---------- MOD lab ---------- */
+function mod(){
+  const a=+$('#ma').value,b=+$('#mb').value,q=Math.floor(a/b),r=a%b;
+  let g='';for(let k=0;k<q;k++)g+=`<div class="grp">${'<span class="dot"></span>'.repeat(b)}</div>`;
+  if(r)g+=`<div class="grp left" title="left over">${'<span class="dot"></span>'.repeat(r)}</div>`;
+  $('#groups').innerHTML=g||'<span class="note">No dots: 0 divided by anything leaves nothing over.</span>';
+  $('#modbig').innerHTML=`${a} MOD ${b} = <span class="cnt">${r}</span>`;
+  $('#modeq').innerHTML=`<div><span class="lbl">divide into groups of ${b}</span>${a} ÷ ${b} = ${q} full group${q===1?'':'s'}</div><div><span class="lbl">${q} × ${b} = ${q*b}, so the leftover is ${a} − ${q*b}</span>remainder ${r}</div>`;
+  $('#linecap').textContent=`n MOD ${b} for n = 0 to 10`;
+  $('#mline').innerHTML=Array.from({length:11},(_,n)=>`<div class="${b===2&&n%2?'odd':''}${n===a?' sel':''}">${n}<b>${n%b}</b></div>`).join('');
+}
+[['ma','mna',30],['mb','mnb',6]].forEach(([s,n,mx])=>{
+  const lo=s==='mb'?1:0;
+  $('#'+s).addEventListener('input',e=>{$('#'+n).value=e.target.value;mod()});
+  $('#'+n).addEventListener('input',e=>{$('#'+s).value=Math.max(lo,Math.min(mx,Math.round(+e.target.value||lo)));mod()});
+  $('#'+n).addEventListener('change',e=>{e.target.value=$('#'+s).value});
+});
+mod();
+
+/* ---------- change the code ---------- */
+const inp=(id,v,min,max)=>`<input type="number" id="${id}" value="${v}" min="${min}" max="${max}" aria-label="${id}">`;
+$('#ed').innerHTML=
+`<span class="vc">count</span> <span class="op">←</span> <span class="n">0</span>
+<span class="vi">i</span> <span class="op">←</span> ${inp('e_i',1,-20,50)}
+<span class="kw">REPEAT</span> ${inp('e_n',5,0,60)} <span class="kw">TIMES</span>
+<span class="p">{</span>
+    <span class="kw">IF</span> <span class="p">(</span><span class="vi">i</span> <span class="kw">MOD</span> ${inp('e_m',2,1,10)} <select id="e_op" aria-label="comparison"><option value="ne">≠</option><option value="eq">=</option></select> ${inp('e_v',0,0,9)}<span class="p">)</span>
+    <span class="p">{</span>
+        <span class="vc">count</span> <span class="op">←</span> <span class="vc">count</span> <span class="op">+</span> <span class="n">1</span>
+    <span class="p">}</span>
+    <span class="vi">i</span> <span class="op">←</span> <span class="vi">i</span> <span class="op">+</span> ${inp('e_s',1,1,10)}
+<span class="p">}</span>`;
+const PRE=[['Original',{i:1,n:5,m:2,op:'ne',v:0,s:1}],['Count evens',{i:1,n:5,m:2,op:'eq',v:0,s:1}],['Start at 0',{i:0,n:5,m:2,op:'ne',v:0,s:1}],['Repeat 10 times',{i:1,n:10,m:2,op:'ne',v:0,s:1}],['Step by 2',{i:1,n:5,m:2,op:'ne',v:0,s:2}],['Multiples of 3',{i:1,n:12,m:3,op:'eq',v:0,s:1}]];
+$('#presets').innerHTML=PRE.map(([n],k)=>`<button type="button" data-k="${k}">${n}</button>`).join('');
+const num=(id,lo,hi)=>{const v=Math.round(+$('#'+id).value);return isNaN(v)?lo:Math.max(lo,Math.min(hi,v))};
+function run(){
+  const i0=num('e_i',-20,50),n=num('e_n',0,60),m=num('e_m',1,10),op=$('#e_op').value,v=num('e_v',0,9),s=num('e_s',1,10);
+  let i=i0,count=0;const seen=[];
+  const md=x=>((x%m)+m)%m;
+  for(let k=0;k<n;k++){const t=op==='ne'?md(i)!==v:md(i)===v;seen.push([i,t]);if(t)count++;i+=s}
+  $('#result').innerHTML=`<div class="var c"><span>count</span><b>${count}</b></div><div class="var i"><span>i</span><b>${i}</b></div>`;
+  $('#ivals').innerHTML=seen.length?seen.map(([x,t])=>`<span class="${t?'t':''}">${x}</span>`).join(''):'<span>none: the loop runs 0 times</span>';
+  const cond=`i MOD ${m} ${op==='ne'?'≠':'='} ${v}`;
+  $('#explain').innerHTML=n?`The loop checks ${n} value${n===1?'':'s'} of <code>i</code>. <b>${count}</b> of them make <code>${esc(cond)}</code> true, so <code>count</code> ends at ${count}. <code>i</code> ends at ${i}, one step past the last value checked.`+(v>=m?` Note: <code>i MOD ${m}</code> can only be 0 to ${m-1}, so it can never equal ${v}.`:''):'With 0 repetitions the block never runs, so <code>count</code> stays 0.';
+}
+$('#ed').addEventListener('input',run);
+$('#ed').addEventListener('change',e=>{if(e.target.type==='number'){const t=e.target;t.value=num(t.id,+t.min,+t.max)}});
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=PRE[+b.dataset.k][1];$('#e_i').value=p.i;$('#e_n').value=p.n;$('#e_m').value=p.m;$('#e_op').value=p.op;$('#e_v').value=p.v;$('#e_s').value=p.s;run()});
+run();
+
+/* ---------- quiz ---------- */
+const CODE=(o={})=>`count ← 0\ni ← ${o.i??1}\nREPEAT ${o.n??5} TIMES\n{\n    IF (i MOD 2 ${o.op??'≠'} 0)\n    {\n        count ← count + 1${o.inside?'\n        i ← i + 1':''}\n    }${o.inside?'':'\n    i ← i + 1'}\n}`;
+const Q=[
+ {q:'The original question. After the code runs, what is the value of <code>count</code>?',code:CODE(),o:['2','3','5','6'],a:1,
+  e:'i takes the values 1, 2, 3, 4, 5. The odd ones are 1, 3 and 5, so count goes up 3 times.',
+  w:{0:'2 is how many <b>even</b> values i took (2 and 4). The condition <code>≠ 0</code> is true for odd numbers.',2:'5 is how many times the loop ran. <code>count</code> only goes up when the IF is true.',3:'6 is the final value of <code>i</code>, not <code>count</code>. Watch which variable the question asks about.'}},
+ {q:'In the original code, what is the value of <code>i</code> after the code runs?',a:'6',e:'i starts at 1 and goes up by 1 five times: 1 + 5 = 6. The last value checked is 5, and then line 9 runs one more time.'},
+ {q:'The condition is changed to <code>i MOD 2 = 0</code>. What is <code>count</code> now?',code:CODE({op:'='}),a:'2',e:'Now the IF is true for even numbers. Of 1–5, only 2 and 4 are even.'},
+ {q:'Back to the original, but <code>REPEAT 5 TIMES</code> becomes <code>REPEAT 10 TIMES</code>. What is <code>count</code>?',a:'5',e:'i checks 1 through 10. The odd ones are 1, 3, 5, 7, 9: five of them.'},
+ {q:'What is <code>17 MOD 5</code>?',a:'2',e:'17 ÷ 5 is 3 full groups (15) with 2 left over.'},
+ {q:'Back to the original, but <code>i ← 1</code> becomes <code>i ← 0</code>. What is <code>count</code>?',code:CODE({i:0}),a:'2',e:'Now i checks 0, 1, 2, 3, 4. Only 1 and 3 are odd. (0 MOD 2 is 0, so 0 counts as even.)'},
+ {q:'Which Python line means the same as <code>IF (i MOD 2 ≠ 0)</code>?',o:['if i / 2 != 0:','if i % 2 != 0:','if i % 2 == 0:','if i MOD 2 ≠ 0:'],a:1,e:'MOD becomes <code>%</code> and ≠ becomes <code>!=</code>. Python has no MOD keyword or ≠ symbol.',
+  w:{0:'<code>/</code> is ordinary division, not remainder. <code>3 / 2</code> is 1.5, which is never 0.',2:'<code>==</code> means “equal to,” so this checks for even numbers.',3:'That’s pseudocode, not Python. Python would give a syntax error.'}},
+ {q:'Someone moves <code>i ← i + 1</code> <b>inside</b> the IF block. What is <code>count</code> now?',code:CODE({inside:true}),o:['1','3','5','The loop never ends'],a:0,
+  e:'First pass: i is 1 (odd), so count becomes 1 and i becomes 2. From then on i is 2 (even) every time, the IF is false, and i never changes again. The loop still stops after 5 repetitions, because REPEAT counts its own repetitions.',
+  w:{1:'That would be true if i still went up every time. Now it only goes up when i is odd.',2:'count only goes up when the IF is true.',3:'REPEAT 5 TIMES always stops after 5 repetitions, no matter what happens to i.'}}
+];
+const got=new Set(),L='ABCD';
+$('#qz').innerHTML=Q.map((q,i)=>`<li data-i="${i}"><p>${q.q}</p>${q.code?`<pre>${esc(q.code)}</pre>`:''}${q.o?`<div class="mc" role="radiogroup">${q.o.map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}"><b>${L[j]}</b><code>${esc(o)}</code></label>`).join('')}</div><button class="btn" data-c>Check</button>`:`<div class="in"><input type="text" inputmode="numeric" aria-label="Your answer"><button class="btn" data-c>Check</button></div>`}<div class="fb" aria-live="polite"></div></li>`).join('');
+const score=()=>{$('#score').textContent=`${got.size} of ${Q.length} correct so far`};
+function check(li){
+  const i=+li.dataset.i,q=Q[i],fb=li.querySelector('.fb');let ans,pick;
+  if(q.o){const r=li.querySelector('input:checked');if(!r){fb.className='fb';fb.textContent='Pick an answer first.';return}pick=+r.value;ans=pick===q.a}
+  else{const v=li.querySelector('input').value.trim();if(!v){fb.className='fb';fb.textContent='Type a number first.';return}ans=v===q.a}
+  fb.className='fb '+(ans?'ok':'no');
+  fb.innerHTML=ans?`<b>Correct.</b> ${q.e}`:`<b>Not yet.</b> ${q.w&&q.w[pick]?q.w[pick]+' ':''}Try again, or trace it in the tables above.`;
+  if(ans)got.add(i);score();
+}
+$('#qz').addEventListener('click',e=>{if(e.target.matches('[data-c]'))check(e.target.closest('li'))});
+$('#qz').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[type=text]'))check(e.target.closest('li'))});
+score();
+}
+</script>
+</body>
+</html>
